@@ -1,10 +1,15 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowRight, Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, LoaderCircle } from "lucide-react";
 import { Panel, PageHeading } from "./cricket";
+import { supabase } from "@/integrations/supabase/client";
+import { loginSchema, signupSchema, authErrorMessage } from "@/lib/auth-validation";
 export function AuthPreview({ signup = false }: { signup?: boolean }) {
   const [visible, setVisible] = useState(false);
   const [status, setStatus] = useState("");
+  const [pending, setPending] = useState(false);
+  const [isError, setIsError] = useState(false);
+  const navigate = useNavigate();
   return (
     <div className="page-content">
       <div className="auth-container">
@@ -20,11 +25,62 @@ export function AuthPreview({ signup = false }: { signup?: boolean }) {
         />
         <Panel>
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              setStatus(
-                "Account services are not connected in this frontend preview. Your details have not been sent or stored.",
+              if (pending) return;
+              const form = new FormData(e.currentTarget);
+              const parsed = (signup ? signupSchema : loginSchema).safeParse(
+                Object.fromEntries(form),
               );
+              setStatus("");
+              setIsError(false);
+              if (!parsed.success) {
+                setIsError(true);
+                setStatus(parsed.error.issues[0]?.message ?? "Please check your details.");
+                return;
+              }
+              setPending(true);
+              try {
+                if (signup) {
+                  const values = signupSchema.parse(parsed.data);
+                  const { data, error } = await supabase.auth.signUp({
+                    email: values.email,
+                    password: values.password,
+                    options: {
+                      data: { name: values.name },
+                      emailRedirectTo: window.location.origin,
+                    },
+                  });
+                  if (error) {
+                    setIsError(true);
+                    setStatus(authErrorMessage(error.code));
+                  } else if (data.user?.identities?.length === 0) {
+                    setIsError(true);
+                    setStatus(
+                      "An account with this email may already exist. Try logging in or check your inbox.",
+                    );
+                  } else if (data.session) {
+                    await navigate({ to: "/account", replace: true });
+                  } else
+                    setStatus(
+                      "Check your email to confirm your account. You can log in after clicking the confirmation link.",
+                    );
+                } else {
+                  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+                  if (error) {
+                    setIsError(true);
+                    setStatus(authErrorMessage(error.code));
+                  } else {
+                    setStatus("You’re logged in. Opening your profile…");
+                    await navigate({ to: "/account", replace: true });
+                  }
+                }
+              } catch {
+                setIsError(true);
+                setStatus("Unable to connect. Check your connection and try again.");
+              } finally {
+                setPending(false);
+              }
             }}
           >
             {signup && (
@@ -32,6 +88,7 @@ export function AuthPreview({ signup = false }: { signup?: boolean }) {
                 <label htmlFor="name">Your name</label>
                 <input
                   id="name"
+                  name="name"
                   required
                   placeholder="Enter your name"
                   autoComplete="name"
@@ -43,6 +100,8 @@ export function AuthPreview({ signup = false }: { signup?: boolean }) {
               <label htmlFor="email">Email address</label>
               <input
                 id="email"
+                name="email"
+                maxLength={255}
                 type="email"
                 required
                 placeholder="you@example.com"
@@ -54,9 +113,11 @@ export function AuthPreview({ signup = false }: { signup?: boolean }) {
               <div className="password-input">
                 <input
                   id="password"
+                  name="password"
+                  maxLength={128}
                   type={visible ? "text" : "password"}
                   required
-                  minLength={8}
+                  minLength={signup ? 8 : 1}
                   placeholder={signup ? "Create a password (8+ characters)" : "Enter your password"}
                   autoComplete={signup ? "new-password" : "current-password"}
                 />
@@ -69,12 +130,16 @@ export function AuthPreview({ signup = false }: { signup?: boolean }) {
                 </button>
               </div>
             </div>
-            <button className="button primary full" type="submit">
-              {signup ? "Preview sign up" : "Preview log in"}
-              <ArrowRight size={16} />
+            <button className="button primary full" type="submit" disabled={pending}>
+              {pending ? "Please wait…" : signup ? "Sign up" : "Log in"}
+              {pending ? (
+                <LoaderCircle size={16} className="animate-spin" />
+              ) : (
+                <ArrowRight size={16} />
+              )}
             </button>
             {status && (
-              <p className="form-status" role="status">
+              <p className="form-status" role={isError ? "alert" : "status"}>
                 {status}
               </p>
             )}
@@ -85,8 +150,8 @@ export function AuthPreview({ signup = false }: { signup?: boolean }) {
           </p>
         </Panel>
         <p className="auth-disclaimer">
-          Interface preview only. No account will be created and no sign-in session is available.
-          Please do not enter a real password.
+          Your profile is private. New accounts start as fans. Please confirm your email to finish
+          signing up.
         </p>
       </div>
     </div>

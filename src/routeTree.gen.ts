@@ -10,7 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AskAiRouteImport } from './routes/ask-ai'
 import { Route as FanZoneRouteImport } from './routes/fan-zone'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
@@ -18,6 +18,8 @@ import { Route as LiveMatchesRouteImport } from './routes/live-matches'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PredictionsRouteImport } from './routes/predictions'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as MatchMatchIdRouteImport } from './routes/match/$matchId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -25,9 +27,8 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AskAiRoute = AskAiRouteImport.update({
@@ -65,6 +66,16 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const MatchMatchIdRoute = MatchMatchIdRouteImport.update({
   id: '/match/$matchId',
   path: '/match/$matchId',
@@ -73,7 +84,6 @@ const MatchMatchIdRoute = MatchMatchIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/ask-ai': typeof AskAiRoute
   '/fan-zone': typeof FanZoneRoute
   '/leaderboard': typeof LeaderboardRoute
@@ -81,11 +91,12 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/predictions': typeof PredictionsRoute
   '/signup': typeof SignupRoute
+  '/account': typeof AuthenticatedAccountRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/match/$matchId': typeof MatchMatchIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/ask-ai': typeof AskAiRoute
   '/fan-zone': typeof FanZoneRoute
   '/leaderboard': typeof LeaderboardRoute
@@ -93,12 +104,14 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/predictions': typeof PredictionsRoute
   '/signup': typeof SignupRoute
+  '/account': typeof AuthenticatedAccountRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/match/$matchId': typeof MatchMatchIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/ask-ai': typeof AskAiRoute
   '/fan-zone': typeof FanZoneRoute
   '/leaderboard': typeof LeaderboardRoute
@@ -106,13 +119,14 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/predictions': typeof PredictionsRoute
   '/signup': typeof SignupRoute
+  '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/match/$matchId': typeof MatchMatchIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/admin'
     | '/ask-ai'
     | '/fan-zone'
     | '/leaderboard'
@@ -120,11 +134,12 @@ export interface FileRouteTypes {
     | '/login'
     | '/predictions'
     | '/signup'
+    | '/account'
+    | '/admin'
     | '/match/$matchId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
     | '/ask-ai'
     | '/fan-zone'
     | '/leaderboard'
@@ -132,11 +147,13 @@ export interface FileRouteTypes {
     | '/login'
     | '/predictions'
     | '/signup'
+    | '/account'
+    | '/admin'
     | '/match/$matchId'
   id:
     | '__root__'
     | '/'
-    | '/admin'
+    | '/_authenticated'
     | '/ask-ai'
     | '/fan-zone'
     | '/leaderboard'
@@ -144,12 +161,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/predictions'
     | '/signup'
+    | '/_authenticated/account'
+    | '/_authenticated/admin'
     | '/match/$matchId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AskAiRoute: typeof AskAiRoute
   FanZoneRoute: typeof FanZoneRoute
   LeaderboardRoute: typeof LeaderboardRoute
@@ -169,11 +188,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ask-ai': {
@@ -225,6 +244,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/account': {
+      id: '/_authenticated/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/match/$matchId': {
       id: '/match/$matchId'
       path: '/match/$matchId'
@@ -235,9 +268,22 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AskAiRoute: AskAiRoute,
   FanZoneRoute: FanZoneRoute,
   LeaderboardRoute: LeaderboardRoute,

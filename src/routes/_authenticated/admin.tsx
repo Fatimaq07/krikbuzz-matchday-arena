@@ -1,12 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { redirect } from "@tanstack/react-router";
+import { verifyAdminAccess } from "@/lib/account.functions";
 import { Play, Square, RotateCcw, Shield, Activity } from "lucide-react";
 import { Badge, ConnectionNotice, metadata, PageHeading, Panel } from "@/components/cricket";
-export const Route = createFileRoute("/admin")({
+export const Route = createFileRoute("/_authenticated/admin")({
   head: () =>
     metadata(
       "Admin design preview",
-      "Visual preview of future cricket match administration. No admin access or simulator is connected.",
+      "Protected administration area. Simulator controls remain unconnected.",
     ),
+  beforeLoad: async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) throw redirect({ to: "/login" });
+    const { data, error } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
+    if (error || !data) throw redirect({ to: "/account" });
+  },
+  loader: () => verifyAdminAccess(),
+  errorComponent: () => (
+    <div className="page-content">
+      <h1>Admin access unavailable</h1>
+      <p>Your permissions could not be verified.</p>
+    </div>
+  ),
+  notFoundComponent: () => <div className="page-content">Admin page not found.</div>,
   component: Admin,
 });
 function Admin() {
@@ -18,8 +37,8 @@ function Admin() {
         eyebrow="ADMIN DESIGN PREVIEW"
       />
       <ConnectionNotice>
-        This is a public design preview, not an authorized admin area. All simulator controls are
-        disabled. Real role checks and simulation will be added later.
+        Admin access is verified. All simulator controls are disabled; simulation will be added
+        later.
       </ConnectionNotice>
       <div className="stat-grid">
         <div className="stat-item">
@@ -101,10 +120,12 @@ function Admin() {
         <Panel title="Access & integration" icon={<Shield size={17} />}>
           <div className="content-pad">
             <p>
-              Future admin-only functionality must verify permissions on the server before starting,
-              stopping or restarting a match.
+              Your admin role is verified on the server. Future simulation operations must also
+              verify permissions before changing a match.
             </p>
-            <span className="sample-label">Authorization, API and simulator not connected.</span>
+            <span className="sample-label">
+              Authorization is active. Simulator and match API are not connected.
+            </span>
           </div>
         </Panel>
       </div>

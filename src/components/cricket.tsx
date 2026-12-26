@@ -8,7 +8,6 @@ import {
   CircleHelp,
   Flame,
   Home,
-  LogIn,
   MessageCircle,
   Radio,
   Shield,
@@ -17,6 +16,8 @@ import {
   Trophy,
   Zap,
 } from "lucide-react";
+import { AccountMenu } from "./account-menu";
+import { useAuth } from "@/hooks/use-auth";
 import stadium from "@/assets/cricket-stadium.asset.json";
 
 export const navigation = [
@@ -40,6 +41,7 @@ export function Brand() {
   );
 }
 export function AppLayout({ children }: { children: ReactNode }) {
+  const { isAdmin } = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [notifications, setNotifications] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -80,9 +82,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
               Make a prediction <ArrowRight size={14} />
             </Link>
           </div>
-          <Link className="nav-link" to="/admin">
-            <Shield size={17} /> Admin preview
-          </Link>
+          {isAdmin && (
+            <Link className="nav-link" to="/admin">
+              <Shield size={17} /> Admin preview
+            </Link>
+          )}
           <span className="sidebar-foot">Made for the love of cricket.</span>
         </div>
       </aside>
@@ -113,12 +117,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 </div>
               )}
             </div>
-            <Link className="login-link" to="/login">
-              <LogIn size={16} /> Log in
-            </Link>
-            <Link className="button primary signup-top" to="/signup">
-              Sign up <ArrowRight size={14} />
-            </Link>
+            <AccountMenu />
           </div>
         </header>
         <main>{children}</main>
