@@ -10,33 +10,154 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AskAiRouteImport } from './routes/ask-ai'
+import { Route as FanZoneRouteImport } from './routes/fan-zone'
+import { Route as LeaderboardRouteImport } from './routes/leaderboard'
+import { Route as LiveMatchesRouteImport } from './routes/live-matches'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as PredictionsRouteImport } from './routes/predictions'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as MatchMatchIdRouteImport } from './routes/match/$matchId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AskAiRoute = AskAiRouteImport.update({
+  id: '/ask-ai',
+  path: '/ask-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FanZoneRoute = FanZoneRouteImport.update({
+  id: '/fan-zone',
+  path: '/fan-zone',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LeaderboardRoute = LeaderboardRouteImport.update({
+  id: '/leaderboard',
+  path: '/leaderboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveMatchesRoute = LiveMatchesRouteImport.update({
+  id: '/live-matches',
+  path: '/live-matches',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PredictionsRoute = PredictionsRouteImport.update({
+  id: '/predictions',
+  path: '/predictions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MatchMatchIdRoute = MatchMatchIdRouteImport.update({
+  id: '/match/$matchId',
+  path: '/match/$matchId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/ask-ai': typeof AskAiRoute
+  '/fan-zone': typeof FanZoneRoute
+  '/leaderboard': typeof LeaderboardRoute
+  '/live-matches': typeof LiveMatchesRoute
+  '/login': typeof LoginRoute
+  '/predictions': typeof PredictionsRoute
+  '/signup': typeof SignupRoute
+  '/match/$matchId': typeof MatchMatchIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/ask-ai': typeof AskAiRoute
+  '/fan-zone': typeof FanZoneRoute
+  '/leaderboard': typeof LeaderboardRoute
+  '/live-matches': typeof LiveMatchesRoute
+  '/login': typeof LoginRoute
+  '/predictions': typeof PredictionsRoute
+  '/signup': typeof SignupRoute
+  '/match/$matchId': typeof MatchMatchIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/ask-ai': typeof AskAiRoute
+  '/fan-zone': typeof FanZoneRoute
+  '/leaderboard': typeof LeaderboardRoute
+  '/live-matches': typeof LiveMatchesRoute
+  '/login': typeof LoginRoute
+  '/predictions': typeof PredictionsRoute
+  '/signup': typeof SignupRoute
+  '/match/$matchId': typeof MatchMatchIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/ask-ai'
+    | '/fan-zone'
+    | '/leaderboard'
+    | '/live-matches'
+    | '/login'
+    | '/predictions'
+    | '/signup'
+    | '/match/$matchId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/admin'
+    | '/ask-ai'
+    | '/fan-zone'
+    | '/leaderboard'
+    | '/live-matches'
+    | '/login'
+    | '/predictions'
+    | '/signup'
+    | '/match/$matchId'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/ask-ai'
+    | '/fan-zone'
+    | '/leaderboard'
+    | '/live-matches'
+    | '/login'
+    | '/predictions'
+    | '/signup'
+    | '/match/$matchId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
+  AskAiRoute: typeof AskAiRoute
+  FanZoneRoute: typeof FanZoneRoute
+  LeaderboardRoute: typeof LeaderboardRoute
+  LiveMatchesRoute: typeof LiveMatchesRoute
+  LoginRoute: typeof LoginRoute
+  PredictionsRoute: typeof PredictionsRoute
+  SignupRoute: typeof SignupRoute
+  MatchMatchIdRoute: typeof MatchMatchIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +169,83 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ask-ai': {
+      id: '/ask-ai'
+      path: '/ask-ai'
+      fullPath: '/ask-ai'
+      preLoaderRoute: typeof AskAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fan-zone': {
+      id: '/fan-zone'
+      path: '/fan-zone'
+      fullPath: '/fan-zone'
+      preLoaderRoute: typeof FanZoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/leaderboard': {
+      id: '/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/leaderboard'
+      preLoaderRoute: typeof LeaderboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live-matches': {
+      id: '/live-matches'
+      path: '/live-matches'
+      fullPath: '/live-matches'
+      preLoaderRoute: typeof LiveMatchesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/predictions': {
+      id: '/predictions'
+      path: '/predictions'
+      fullPath: '/predictions'
+      preLoaderRoute: typeof PredictionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/match/$matchId': {
+      id: '/match/$matchId'
+      path: '/match/$matchId'
+      fullPath: '/match/$matchId'
+      preLoaderRoute: typeof MatchMatchIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
+  AskAiRoute: AskAiRoute,
+  FanZoneRoute: FanZoneRoute,
+  LeaderboardRoute: LeaderboardRoute,
+  LiveMatchesRoute: LiveMatchesRoute,
+  LoginRoute: LoginRoute,
+  PredictionsRoute: PredictionsRoute,
+  SignupRoute: SignupRoute,
+  MatchMatchIdRoute: MatchMatchIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

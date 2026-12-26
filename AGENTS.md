@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project architecture
+- Use TanStack Start file routes with shared cricket UI in `src/components` because every section must be navigable and server-rendered.
+- Keep the match demo and unavailable-service states frontend-only, with explicit sample labels and no fake auth, AI, chat delivery or scoring, so future Node.js/PostgreSQL/WebSocket integration is not confused with a connected service.
