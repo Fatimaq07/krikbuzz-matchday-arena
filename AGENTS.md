@@ -31,5 +31,5 @@ use the editor.
 
 ## Project architecture
 - Use TanStack Start file routes with shared cricket UI in `src/components` because every section must be navigable and server-rendered.
-- Keep the match demo and unavailable-service states frontend-only, with explicit sample labels and no fake auth, AI, chat delivery or scoring, so future Node.js/PostgreSQL/WebSocket integration is not confused with a connected service.
+- Keep cricket match data, simulation, AI, chat delivery and prediction scoring as clearly labelled frontend previews until their services are integrated; authentication and private profiles use real Lovable Cloud accounts.
 - Email/password accounts use Lovable Cloud Auth; private profile data stays in `profiles`, protected roles in `user_roles`, and every privileged server function validates the caller, preventing client-side role escalation.
