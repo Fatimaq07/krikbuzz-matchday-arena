@@ -20,7 +20,7 @@ PostgreSQL triggers lock the match before allocating its next sequence, validati
 - No-ball and free-hit dismissal restrictions are validated, including a free hit carried across wides. A wide may allow stumping.
 - The first innings closes at 120 legal balls or 10 wickets, swapping batting/bowling teams. The second closes on a successful chase, 120 legal balls or 10 wickets.
 
-`src/lib/cricket-scoring.ts` contains pure producer-side rules and unit tests. Database triggers are authoritative. `src/lib/cricket-delivery.server.ts` provides an internal service-role delivery helper for a future trusted simulator. It is not exposed as a server function or HTTP write endpoint. No service-role credential is sent to the browser; no new credentials are needed for public reads.
+`src/lib/cricket-scoring.ts` contains pure producer-side rules and unit tests. Database triggers are authoritative. `src/lib/cricket-delivery.server.ts` provides an internal service-role delivery helper for a future trusted simulator. It is not exposed as a server function or HTTP write endpoint. No service-role credential is sent to the browser; match, scorecard and player records cannot be read directly from the browser; the read-only APIs fetch them on the server with fixed, validated queries.
 
 ## Initialization
 The schema migration initializes `demo`, India and Australia, 11 sample players per team, and two innings scorecards using conflict-safe inserts. Initialization never runs on page loads or server restarts. Fourteen fictional opening deliveries were added once for API verification: 26/0 from 12 legal balls (2.0 overs), including a wide and no-ball. These are persistent sample data, not a feed from a real match.
@@ -47,7 +47,7 @@ curl "$APP_URL/api/matches/demo/balls?since=10"
 Set `APP_URL` to the preview address, or the published address once published. The preview host may require your Lovable session when tested outside the browser. These exact `/api` URLs follow any published-site access gate; they are not external webhook endpoints.
 
 ## Security
-RLS is enabled on all four tables. Signed-in fans and signed-out visitors can read public cricket records only. Neither can insert, update or delete deliveries or edit match/player/scorecard data. Trusted service processes may insert deliveries, but cannot overwrite history. Existing private profiles, roles and authentication are unchanged.
+RLS is enabled on all four tables. Match, scorecard and player records have no direct read access for visitors or signed-in fans: they are served only through the read-only APIs, which run fixed queries on the server. Delivery history stays directly readable. Nobody but trusted service processes can insert deliveries, and history cannot be overwritten. Existing private profiles, roles and authentication are unchanged.
 
 ## Verification and limitations
 - All 29 tests passed, covering scoring, dismissal rules, innings transitions, API cursor validation, unsupported HTTP writes and existing authentication/routing rules.

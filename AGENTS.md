@@ -32,5 +32,5 @@ use the editor.
 ## Project architecture
 - Use TanStack Start file routes with shared cricket UI in `src/components` because every section must be navigable and server-rendered.
 - Keep simulation, AI, chat delivery and prediction scoring as clearly labelled frontend previews; match APIs use persistent Lovable Cloud records, while existing UI scores remain explicitly fixed samples until connected.
-- Allocate delivery sequences and apply cricket scoring atomically in PostgreSQL triggers under a per-match lock; expose read-only match APIs and keep delivery producers server-only to protect immutable history.
+- Allocate delivery sequences and apply cricket scoring atomically in PostgreSQL triggers under a per-match lock; expose read-only match APIs that read match, scorecard and player tables on the server (no direct browser access, so no always-true read rules), and keep delivery producers server-only to protect immutable history.
 - Email/password accounts use Lovable Cloud Auth; private profile data stays in `profiles`, protected roles in `user_roles`, and every privileged server function validates the caller, preventing client-side role escalation.

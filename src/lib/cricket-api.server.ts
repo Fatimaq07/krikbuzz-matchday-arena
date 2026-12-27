@@ -1,25 +1,13 @@
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@/integrations/supabase/types';
+import { supabaseAdmin } from '@/integrations/supabase/client.server';
 import { z } from 'zod';
 
-function publicClient() {
-  const url = process.env['SUPABASE_URL'];
-  const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
-  if (!url || !key) throw new Error('Match service is not configured');
-  return createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
-    global: { fetch: (input, init) => {
-      const headers = new Headers(init?.headers);
-      if (key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
-      headers.set('apikey', key);
-      return fetch(input, { ...init, headers });
-    } },
-  });
-}
 const idSchema = z.string().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/);
 const response = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 
-/** Public read-only cricket records; no profile or account information is selected. */
+/**
+ * Read-only cricket records. Match tables are closed to direct browser access, so these
+ * fixed, validated queries are the only way to read them; no profile or account data is selected.
+ */
 export async function cricketApi(kind: 'matches' | 'match' | 'balls', request: Request, id?: string) {
   if (kind !== 'matches' && !idSchema.safeParse(id).success) return response({ error: 'Invalid match ID' }, 400);
   const cursor = new URL(request.url).searchParams.get('since') ?? '0';
@@ -27,7 +15,7 @@ export async function cricketApi(kind: 'matches' | 'match' | 'balls', request: R
     return response({ error: 'since must be a non-negative integer sequence number' }, 400);
   }
   try {
-    const db = publicClient();
+    const db = supabaseAdmin;
     if (kind === 'matches') {
       const { data, error } = await db.from('matches').select('id,name,team1,team2,status,current_innings,batting_team,bowling_team,created_at,updated_at').order('id').limit(100);
       if (error) throw error;

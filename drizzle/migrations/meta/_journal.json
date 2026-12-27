@@ -36,6 +36,13 @@
       "when": 1798351800425,
       "tag": "0004_serialize_delivery_validation",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798352121397,
+      "tag": "0005_close_direct_match_reads",
+      "breakpoints": true
     }
   ]
 }

@@ -12,7 +12,7 @@ import { cricketApi } from '@/lib/cricket-api.server';
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv('SUPABASE_URL', 'https://example.invalid');
-  vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'unit-test-public-key');
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'unit-test-server-key');
   mocks.chain['maybeSingle']!.mockResolvedValue({ data: { id: 'demo' }, error: null });
   mocks.chain['limit']!.mockImplementation(() => Promise.resolve({ data: [{ seq: 11 }, { seq: 12 }], error: null }));
 });
