@@ -15,6 +15,27 @@
       "when": 1798323777831,
       "tag": "0001_restrict_profile_and_role_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798351655731,
+      "tag": "0002_persistent_cricket_match_engine",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798351756347,
+      "tag": "0003_validate_free_hits_and_verify_scoring",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798351800425,
+      "tag": "0004_serialize_delivery_validation",
+      "breakpoints": true
     }
   ]
 }

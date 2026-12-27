@@ -20,7 +20,11 @@ import { Route as PredictionsRouteImport } from './routes/predictions'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as MatchMatchIdRouteImport } from './routes/match/$matchId'
+import { Route as ApiMatchesIndexRouteImport } from './routes/api/matches/index'
+import { Route as ApiMatchesIdRouteImport } from './routes/api/matches/$id'
+import { Route as ApiMatchesIdBallsRouteImport } from './routes/api/matches/$id.balls'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,10 +80,30 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MatchMatchIdRoute = MatchMatchIdRouteImport.update({
   id: '/match/$matchId',
   path: '/match/$matchId',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMatchesIndexRoute = ApiMatchesIndexRouteImport.update({
+  id: '/api/matches/',
+  path: '/api/matches/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMatchesIdRoute = ApiMatchesIdRouteImport.update({
+  id: '/api/matches/$id',
+  path: '/api/matches/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMatchesIdBallsRoute = ApiMatchesIdBallsRouteImport.update({
+  id: '/balls',
+  path: '/balls',
+  getParentRoute: () => ApiMatchesIdRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -93,7 +117,11 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/api/health': typeof ApiHealthRoute
   '/match/$matchId': typeof MatchMatchIdRoute
+  '/api/matches/$id': typeof ApiMatchesIdRouteWithChildren
+  '/api/matches/': typeof ApiMatchesIndexRoute
+  '/api/matches/$id/balls': typeof ApiMatchesIdBallsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -106,7 +134,11 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/api/health': typeof ApiHealthRoute
   '/match/$matchId': typeof MatchMatchIdRoute
+  '/api/matches/$id': typeof ApiMatchesIdRouteWithChildren
+  '/api/matches': typeof ApiMatchesIndexRoute
+  '/api/matches/$id/balls': typeof ApiMatchesIdBallsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -121,7 +153,11 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/api/health': typeof ApiHealthRoute
   '/match/$matchId': typeof MatchMatchIdRoute
+  '/api/matches/$id': typeof ApiMatchesIdRouteWithChildren
+  '/api/matches/': typeof ApiMatchesIndexRoute
+  '/api/matches/$id/balls': typeof ApiMatchesIdBallsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -136,7 +172,11 @@ export interface FileRouteTypes {
     | '/signup'
     | '/account'
     | '/admin'
+    | '/api/health'
     | '/match/$matchId'
+    | '/api/matches/$id'
+    | '/api/matches/'
+    | '/api/matches/$id/balls'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -149,7 +189,11 @@ export interface FileRouteTypes {
     | '/signup'
     | '/account'
     | '/admin'
+    | '/api/health'
     | '/match/$matchId'
+    | '/api/matches/$id'
+    | '/api/matches'
+    | '/api/matches/$id/balls'
   id:
     | '__root__'
     | '/'
@@ -163,7 +207,11 @@ export interface FileRouteTypes {
     | '/signup'
     | '/_authenticated/account'
     | '/_authenticated/admin'
+    | '/api/health'
     | '/match/$matchId'
+    | '/api/matches/$id'
+    | '/api/matches/'
+    | '/api/matches/$id/balls'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -176,7 +224,10 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PredictionsRoute: typeof PredictionsRoute
   SignupRoute: typeof SignupRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   MatchMatchIdRoute: typeof MatchMatchIdRoute
+  ApiMatchesIdRoute: typeof ApiMatchesIdRouteWithChildren
+  ApiMatchesIndexRoute: typeof ApiMatchesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -258,12 +309,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/match/$matchId': {
       id: '/match/$matchId'
       path: '/match/$matchId'
       fullPath: '/match/$matchId'
       preLoaderRoute: typeof MatchMatchIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/matches/': {
+      id: '/api/matches/'
+      path: '/api/matches'
+      fullPath: '/api/matches/'
+      preLoaderRoute: typeof ApiMatchesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/matches/$id': {
+      id: '/api/matches/$id'
+      path: '/api/matches/$id'
+      fullPath: '/api/matches/$id'
+      preLoaderRoute: typeof ApiMatchesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/matches/$id/balls': {
+      id: '/api/matches/$id/balls'
+      path: '/balls'
+      fullPath: '/api/matches/$id/balls'
+      preLoaderRoute: typeof ApiMatchesIdBallsRouteImport
+      parentRoute: typeof ApiMatchesIdRoute
     }
   }
 }
@@ -281,6 +360,18 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiMatchesIdRouteChildren {
+  ApiMatchesIdBallsRoute: typeof ApiMatchesIdBallsRoute
+}
+
+const ApiMatchesIdRouteChildren: ApiMatchesIdRouteChildren = {
+  ApiMatchesIdBallsRoute: ApiMatchesIdBallsRoute,
+}
+
+const ApiMatchesIdRouteWithChildren = ApiMatchesIdRoute._addFileChildren(
+  ApiMatchesIdRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -291,7 +382,10 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PredictionsRoute: PredictionsRoute,
   SignupRoute: SignupRoute,
+  ApiHealthRoute: ApiHealthRoute,
   MatchMatchIdRoute: MatchMatchIdRoute,
+  ApiMatchesIdRoute: ApiMatchesIdRouteWithChildren,
+  ApiMatchesIndexRoute: ApiMatchesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

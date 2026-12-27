@@ -1,6 +1,9 @@
-# Authentication foundation
-- [x] Enable email/password authentication and secure profile/role tables.
-- [x] Connect existing forms, session-driven menu, logout and protected account/admin pages.
-- [x] Verify authentication, security boundaries and existing demo navigation.
+# Phase 2: Live Cricket Match Engine
+- [x] Create persistent matches, players, immutable balls and atomic scorecards with demo initialization.
+- [x] Add reusable scoring rules and read-only REST endpoints.
+- [x] Verify scoring, incremental delivery reads, security and existing authentication/navigation.
+- [x] Document endpoints and remaining simulator/UI integration limits.
 
-Verification limits: email confirmation delivery and successful password-based sign-in need a real signup; temporary-account session, profile edits, logout, invalid credentials and permission denials were checked.
+Verification: 29 tests passed; actual HTTP endpoints and cursor filtering passed; existing account/profile session survived refresh; authenticated direct delivery writes were denied. Independent review found no critical/high issues.
+
+Intentional limits: no automatic simulator or WebSocket; UI scores remain labelled fixed samples. Full scoring/API details are in MATCH_ENGINE.md.
