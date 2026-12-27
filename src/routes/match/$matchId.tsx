@@ -12,11 +12,12 @@ import {
 } from "@/components/cricket";
 import { MatchPending, MatchError, MatchMissing } from "@/components/match-data";
 import { matchOptions, ballsOptions, deliveryLabel, runsByOver } from "@/lib/cricket-data";
+import { useMatchLive, type LiveStatus } from "@/hooks/use-match-live";
 export const Route = createFileRoute("/match/$matchId")({
   head: () =>
     metadata(
       "Match centre",
-      "Stored cricket scorecards, player statistics and ball-by-ball history on Krikbuzz Live.",
+      "Live cricket scorecards, player statistics and ball-by-ball history on Krikbuzz Live.",
     ),
   loader: async ({ params, context }) => {
     await Promise.all([
@@ -29,8 +30,33 @@ export const Route = createFileRoute("/match/$matchId")({
   errorComponent: MatchError,
   component: MatchCentre,
 });
+function LiveNotice({ status }: { status: LiveStatus }) {
+  return (
+    <div role="status" aria-live="polite">
+      <ConnectionNotice>
+        {status === "live" && (
+          <>
+            Live updates on · New deliveries appear here as soon as they are stored. This is a
+            sample match played by the server simulator, not a real fixture.
+          </>
+        )}
+        {status === "connecting" && <>Connecting to live updates…</>}
+        {status === "reconnecting" && (
+          <>Connection lost · Reconnecting. Missed deliveries are loaded in order when it returns.</>
+        )}
+        {status === "signed-out" && (
+          <>
+            Stored sample match · <Link to="/login">Sign in</Link> to receive live updates. Until
+            then, reload to see new deliveries.
+          </>
+        )}
+      </ConnectionNotice>
+    </div>
+  );
+}
 function MatchCentre() {
   const { matchId } = Route.useParams();
+  const live = useMatchLive(matchId);
   const { data } = useSuspenseQuery(matchOptions(matchId));
   const { data: balls } = useSuspenseQuery(ballsOptions(matchId));
   const { match, scorecard: score, players } = data;
@@ -48,10 +74,7 @@ function MatchCentre() {
       <Link className="match-back" to="/live-matches">
         <ArrowLeft size={14} /> Back to matches
       </Link>
-      <ConnectionNotice>
-        Stored sample match · Scores and history come from the match API. No simulator or automatic
-        live updates.
-      </ConnectionNotice>
+      <LiveNotice status={live} />
       <div className="two-columns">
         <div className="stack">
           <div className="match-big">

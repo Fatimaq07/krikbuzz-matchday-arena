@@ -30,7 +30,8 @@ function LiveMatches() {
         eyebrow="MATCH CENTRAL"
       />
       <ConnectionNotice>
-        Scores come from stored sample matches. No automatic simulator or live feed is connected.
+        Scores come from stored sample matches, not a real feed. Open a match while signed in to follow
+        new deliveries live.
       </ConnectionNotice>
       <div className="tabs-row">
         <Link to="/live-matches" className="active">

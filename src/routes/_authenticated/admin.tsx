@@ -1,14 +1,21 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { redirect } from "@tanstack/react-router";
 import { verifyAdminAccess } from "@/lib/account.functions";
-import { Play, Square, RotateCcw, Shield, Activity } from "lucide-react";
+import { controlSimulator, getSimulatorState } from "@/lib/simulator.functions";
+import { ballsOptions, deliveryLabel, matchOptions } from "@/lib/cricket-data";
+import { simulatorKey, useMatchLive } from "@/hooks/use-match-live";
+import { Play, Pause, Square, Shield, Activity } from "lucide-react";
 import { Badge, ConnectionNotice, metadata, PageHeading, Panel } from "@/components/cricket";
+const MATCH_ID = "demo";
+type Action = "start" | "pause" | "resume" | "stop";
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () =>
     metadata(
-      "Admin design preview",
-      "Protected administration area. Simulator controls remain unconnected.",
+      "Match administration",
+      "Protected administration area for the demo match simulator on Krikbuzz Live.",
     ),
   beforeLoad: async () => {
     const {
@@ -29,34 +36,59 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: Admin,
 });
 function Admin() {
+  const queryClient = useQueryClient();
+  const live = useMatchLive(MATCH_ID);
+  const loadState = useServerFn(getSimulatorState);
+  const control = useServerFn(controlSimulator);
+  const [message, setMessage] = useState("");
+  const simulator = useQuery({ queryKey: simulatorKey(MATCH_ID), queryFn: () => loadState() });
+  const match = useQuery(matchOptions(MATCH_ID));
+  const balls = useQuery(ballsOptions(MATCH_ID));
+  const change = useMutation({
+    mutationFn: (action: Action) => control({ data: { action } }),
+    onMutate: () => setMessage(""),
+    onSuccess: (result) => {
+      if (!result.ok) setMessage(result.error);
+    },
+    onError: () => setMessage("The simulator could not be changed. Please try again."),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: simulatorKey(MATCH_ID) }),
+  });
+  const status = simulator.data?.status;
+  const score = match.data?.scorecard;
+  const matchLive = match.data?.match.status === "live";
+  const busy = change.isPending || !status;
+  const recent = [...(balls.data ?? [])].reverse().slice(0, 6);
   return (
     <div className="page-content">
       <PageHeading
         title="Behind the matchday."
-        text="A visual preview of future match administration."
-        eyebrow="ADMIN DESIGN PREVIEW"
+        text="Run the demo match and watch every stored delivery."
+        eyebrow="MATCH ADMINISTRATION"
       />
       <ConnectionNotice>
-        Admin access is verified. All simulator controls are disabled; simulation will be added
-        later.
+        Admin access is verified. The simulator plays the sample demo match on the server, one
+        stored delivery every three seconds. It is not a real fixture.
       </ConnectionNotice>
       <div className="stat-grid">
         <div className="stat-item">
           <span>DEMO MATCH ID</span>
-          <strong>demo</strong>
+          <strong>{MATCH_ID}</strong>
         </div>
         <div className="stat-item">
           <span>MATCH STATUS</span>
-          <strong>Sample</strong>
+          <strong>{match.data ? (matchLive ? "In progress" : "Completed") : "—"}</strong>
         </div>
         <div className="stat-item">
           <span>SIMULATOR</span>
-          <strong>Offline</strong>
+          <strong data-testid="simulator-status">
+            {status ? status[0]?.toUpperCase() + status.slice(1) : "—"}
+          </strong>
+          <small>{simulator.data?.deliveries_generated ?? 0} deliveries generated</small>
         </div>
         <div className="stat-item">
-          <span>CURRENT OVER</span>
-          <strong>18.2</strong>
-          <small>Fixed sample state</small>
+          <span>CURRENT SCORE</span>
+          <strong>{score ? `${score.total_runs}/${score.wickets}` : "—"}</strong>
+          <small>{score ? `${score.overs} overs · Innings ${score.innings}` : "No scorecard"}</small>
         </div>
       </div>
       <div className="two-columns">
@@ -64,25 +96,66 @@ function Admin() {
           <Panel
             title="Simulator controls"
             icon={<Activity size={18} />}
-            action={<Badge kind="neutral">VISUAL PLACEHOLDERS</Badge>}
+            action={
+              <Badge kind={live === "live" ? "green" : "neutral"}>
+                {live === "live" ? "LIVE UPDATES ON" : "CONNECTING"}
+              </Badge>
+            }
           >
             <div className="content-pad">
-              <p>India vs Australia · ICC Men’s T20 World Cup</p>
+              <p>{match.data?.match.name ?? "Demo match"}</p>
               <div className="admin-controls">
-                <button className="button primary" disabled>
-                  <Play size={15} /> Start simulator
+                {status === "paused" ? (
+                  <button
+                    className="button primary"
+                    disabled={busy || !matchLive}
+                    onClick={() => change.mutate("resume")}
+                  >
+                    <Play size={15} /> Resume simulator
+                  </button>
+                ) : (
+                  <button
+                    className="button primary"
+                    disabled={busy || status !== "stopped" || !matchLive}
+                    onClick={() => change.mutate("start")}
+                  >
+                    <Play size={15} /> Start simulator
+                  </button>
+                )}
+                <button
+                  className="button"
+                  disabled={busy || status !== "running"}
+                  onClick={() => change.mutate("pause")}
+                >
+                  <Pause size={15} /> Pause simulator
                 </button>
-                <button className="button" disabled>
+                <button
+                  className="button"
+                  disabled={busy || (status !== "running" && status !== "paused")}
+                  onClick={() => change.mutate("stop")}
+                >
                   <Square size={15} /> Stop simulator
                 </button>
-                <button className="button" disabled>
-                  <RotateCcw size={15} /> Restart match
-                </button>
               </div>
-              <span className="sample-label">No simulator process is running.</span>
+              {message && <p role="alert">{message}</p>}
+              {simulator.isError && <p role="alert">Simulator state could not be loaded.</p>}
+              {simulator.data?.last_error && (
+                <p role="alert">Paused after an error: {simulator.data.last_error}</p>
+              )}
+              <span className="sample-label">
+                {status === "running" &&
+                  `On strike: ${simulator.data?.striker ?? "next batter"} · Bowling: ${simulator.data?.bowler ?? "next bowler"}. If deliveries stop while this shows Running, pause and resume to restart it.`}
+                {status === "paused" && "Paused. No deliveries are being generated."}
+                {status === "stopped" && "Stopped. No deliveries are being generated."}
+                {status === "finished" &&
+                  "The demo match is complete. Stored history is permanent, so it cannot be replayed."}
+              </span>
             </div>
           </Panel>
-          <Panel title="Recent delivery history" action={<Badge kind="neutral">SAMPLE DATA</Badge>}>
+          <Panel
+            title="Recent delivery history"
+            action={<Badge kind="neutral">STORED DELIVERIES</Badge>}
+          >
             <div className="table-scroll">
               <table>
                 <thead>
@@ -94,37 +167,31 @@ function Admin() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td>18.2</td>
-                    <td>Mitchell Starc</td>
-                    <td>Hardik Pandya</td>
-                    <td>1 run</td>
-                  </tr>
-                  <tr>
-                    <td>18.1</td>
-                    <td>Mitchell Starc</td>
-                    <td>Hardik Pandya</td>
-                    <td>4 runs</td>
-                  </tr>
-                  <tr>
-                    <td>17.6</td>
-                    <td>Pat Cummins</td>
-                    <td>Suryakumar Yadav</td>
-                    <td>6 runs</td>
-                  </tr>
+                  {recent.map((b) => (
+                    <tr key={b.id}>
+                      <td>
+                        {b.over_number}.{b.ball_number} <small>#{b.seq}</small>
+                      </td>
+                      <td>{b.bowler}</td>
+                      <td>{b.batter}</td>
+                      <td>{deliveryLabel(b)}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
+            {!recent.length && <p className="content-pad">No deliveries recorded yet.</p>}
           </Panel>
         </div>
         <Panel title="Access & integration" icon={<Shield size={17} />}>
           <div className="content-pad">
             <p>
-              Your admin role is verified on the server. Future simulation operations must also
-              verify permissions before changing a match.
+              Your admin role is checked on the server for every simulator action, and again by the
+              database. Fans cannot start, pause or stop the simulator.
             </p>
             <span className="sample-label">
-              Authorization is active. Simulator and match API are not connected.
+              Only one simulator can run for the match. Each delivery is stored before fans are
+              told about it.
             </span>
           </div>
         </Panel>

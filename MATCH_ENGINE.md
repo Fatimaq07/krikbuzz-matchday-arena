@@ -67,3 +67,28 @@ Leaderboard has no match scores or delivery data and no corresponding rankings e
 - No WebSocket, scheduler, automatic simulator, prediction submission/scoring or AI integration. Reload or navigate to read fresh stored scores.
 - A trusted producer must supply batters, bowlers and dismissals. Automatic strike rotation, batting order, bowling selection and full tournament/rain/super-over rules are future work.
 - Health checks application availability only, not database connectivity. Match list is capped at 100; the frontend currently loads full delivery history (suitable for the two-innings T20 foundation, not an unlimited tournament archive).
+
+# M3 — live updates and server simulator
+
+## How it works
+- **Announcements:** an AFTER INSERT trigger on `balls` sends a data-free `delivery` event (`match_id`, `seq`, `innings`) on the private channel `match:<id>` in the same transaction as the delivery, so only stored deliveries are announced. Simulator status changes send a `simulator` event on the same channel.
+- **Who can listen:** signed-in users only; the browser cannot post to the channel. Signed-out visitors see stored scores and a sign-in prompt.
+- **Replay:** the browser never trusts an announcement for scores. On every announcement, on every (re)connection, when the tab becomes visible and when the network returns, it reads `/api/matches/<id>/balls?since=<last sequence shown>` until an empty page and appends in order (`mergeDeliveries`), then refreshes the scorecard.
+- **Simulator:** `match_simulators` holds one record for `demo` (a constraint forbids any other match). `control_cricket_simulator` (admin-checked in the database) starts, pauses, resumes or stops it and gives each change a new run number. The background run `match-simulator` calls `run_cricket_simulator_tick` every three seconds; that function locks the record, refuses older run numbers and deliveries less than two seconds apart, picks the outcome, and inserts through the existing scoring triggers.
+- **Cricket state:** strike rotates on odd runs and at the end of each over; a new batter comes in by batting order; nobody bowls consecutive overs or more than four; free hits cannot produce bowler dismissals; the innings changes and the match completes through the Phase 2 rules.
+
+## Measured on 27 Dec 2026 (preview, real stored deliveries)
+- 34 simulated deliveries (#15–#48): spacing min 2.95 s, average 3.00 s, max 3.02 s; sequences 1–48 unique and consecutive; scorecard total equals the sum of deliveries.
+- Two signed-in browsers showed the same new deliveries and score without reloading.
+- One browser was taken offline for five deliveries, then reconnected and caught up with no gaps or duplicates.
+- 50 simultaneous signed-in connections each received the same 27 consecutive announcements; a signed-out connection was refused.
+- A fan was refused simulator control and state; a visitor was refused both; an older run number produced no deliveries.
+- The timing was driven by the same code the background run executes, started from the sandbox. The background run itself could not be started in the turn that created it.
+
+## Limits
+- Updates use Lovable Cloud's managed real-time service, not a custom-written WebSocket server. Its connection limits are not published by Lovable; 50 was measured, higher numbers were not.
+- The published site can only start the simulator after the app is published; each later change to the simulator needs another publish.
+- In the preview, saving a new change cancels a running simulator run; the admin page then still shows Running until it is paused and resumed.
+- Stored history is permanent, so a completed demo match cannot be replayed.
+- The demo match now contains simulated deliveries after the 14 seeded ones; the opt-in persisted tests assert only the seeded part.
+

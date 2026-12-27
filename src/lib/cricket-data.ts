@@ -44,21 +44,37 @@ export const matchOptions = (id: string) =>
     staleTime: 0,
     retry: false,
   });
+/** One page of deliveries with sequence numbers greater than `since`, in order. */
+export async function fetchBallsSince(id: string, since: number) {
+  return (await read<{ balls: Delivery[] }>({ kind: "balls", id, since })).balls;
+}
+/** Every delivery after `since`; pages until an empty page, since a short page is not the end. */
+export async function fetchAllBallsSince(id: string, since: number) {
+  const balls: Delivery[] = [];
+  for (;;) {
+    const page = await fetchBallsSince(id, since);
+    const last = page.at(-1);
+    if (!last) return balls;
+    if (last.seq <= since) throw new Error("Invalid delivery cursor");
+    balls.push(...page);
+    since = last.seq;
+  }
+}
+/** Adds newer deliveries to the list in sequence order; repeats and older ones are ignored. */
+export function mergeDeliveries(current: Delivery[], incoming: Delivery[]) {
+  const merged = [...current];
+  let last = merged.at(-1)?.seq ?? 0;
+  for (const ball of [...incoming].sort((a, b) => a.seq - b.seq)) {
+    if (ball.seq <= last) continue;
+    merged.push(ball);
+    last = ball.seq;
+  }
+  return merged;
+}
 export const ballsOptions = (id: string) =>
   queryOptions({
     queryKey: ["cricket", id, "balls"],
-    queryFn: async () => {
-      const balls: Delivery[] = [];
-      let since = 0;
-      for (;;) {
-        const page = await read<{ balls: Delivery[] }>({ kind: "balls", id, since });
-        if (!page.balls.length) return balls;
-        const last = page.balls.at(-1)!;
-        if (last.seq <= since) throw new Error("Invalid delivery cursor");
-        balls.push(...page.balls);
-        since = last.seq;
-      }
-    },
+    queryFn: () => fetchAllBallsSince(id, 0),
     staleTime: 0,
     retry: false,
   });

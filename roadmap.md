@@ -1,9 +1,7 @@
-# M3 real-time match engine — on hold
-- [x] Inspect existing APIs, match schema, delivery uniqueness, authorization and hosting guidance.
-- [x] User chose strict native WebSockets and a three-second simulator; assess a separately hosted real-time service.
-- [ ] Confirm the external hosting provider and paid always-on service before provisioning or deploying.
-- [ ] Implement persisted simulator state, atomic/idempotent generation, cricket rotation and admin-only controls after the hosting choice.
-- [ ] Connect authenticated match subscriptions, sequence replay and connection status without redesign.
-- [ ] Verify real persisted delivery broadcasts across two clients, reconnect recovery, authorization and 50-client capacity; document actual results.
-
-Deferred by the user. Do not implement M3 or provision external hosting until the user explicitly resumes it and approves hosting. No application code, match records, access rules or dependencies changed during the feasibility inspection.
+# M3 real-time match engine
+- [x] Private per-match live channel for signed-in users; every stored delivery is announced after it is saved.
+- [x] Ordered replay from the last sequence shown, on every announcement and reconnection.
+- [x] Server simulator for `demo` with strike rotation, bowler changes, innings change and admin-only start/pause/resume/stop.
+- [x] Verified with real stored deliveries: two browsers, a dropped connection, 50 simultaneous clients, 3-second spacing, fan/visitor refusals.
+- [ ] Press Start on the admin page once the preview has picked up this save, to confirm the background run itself (waits on the next message; it cannot be started in the same turn that created it).
+- [ ] Publish before using the simulator on the live site (waits on the user).

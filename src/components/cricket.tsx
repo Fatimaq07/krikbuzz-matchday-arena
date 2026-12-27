@@ -86,7 +86,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </div>
           {isAdmin && (
             <Link className="nav-link" to="/admin">
-              <Shield size={17} /> Admin preview
+              <Shield size={17} /> Admin
             </Link>
           )}
           <span className="sidebar-foot">Made for the love of cricket.</span>
@@ -281,7 +281,7 @@ export function MatchCard({ compact = false, data }: { compact?: boolean; data: 
         </span>
       </div>
       <div className="current-over">
-        <span>Stored score · No automatic live updates</span>
+        <span>Score from stored deliveries</span>
       </div>
       <Link to="/match/$matchId" params={{ matchId: match.id }} className="match-link">
         View Match Centre <ArrowRight size={17} />

@@ -54,7 +54,7 @@ export function AccountMenu() {
           </DropdownMenuItem>
           {isAdmin && (
             <DropdownMenuItem asChild>
-              <Link to="/admin">Admin preview</Link>
+              <Link to="/admin">Admin</Link>
             </DropdownMenuItem>
           )}
           <DropdownMenuItem

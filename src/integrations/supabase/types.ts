@@ -123,6 +123,7 @@ export type Database = {
       match_players: {
         Row: {
           balls_faced: number
+          batting_order: number | null
           batting_runs: number
           bowling_legal_balls: number
           bowling_wickets: number
@@ -139,6 +140,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           balls_faced?: number
+          batting_order?: number | null
           batting_runs?: number
           bowling_legal_balls?: number
           bowling_wickets?: number
@@ -154,6 +156,7 @@ export type Database = {
         }
         Update: {
           balls_faced?: number
+          batting_order?: number | null
           batting_runs?: number
           bowling_legal_balls?: number
           bowling_wickets?: number
@@ -220,6 +223,63 @@ export type Database = {
             foreignKeyName: "match_scorecards_match_id_fkey"
             columns: ["match_id"]
             isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_simulators: {
+        Row: {
+          bowler: string | null
+          bowler_over: number | null
+          deliveries_generated: number
+          generation: number
+          innings: number | null
+          last_delivery_at: string | null
+          last_error: string | null
+          match_id: string
+          non_striker: string | null
+          status: string
+          striker: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bowler?: string | null
+          bowler_over?: number | null
+          deliveries_generated?: number
+          generation?: number
+          innings?: number | null
+          last_delivery_at?: string | null
+          last_error?: string | null
+          match_id: string
+          non_striker?: string | null
+          status?: string
+          striker?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          bowler?: string | null
+          bowler_over?: number | null
+          deliveries_generated?: number
+          generation?: number
+          innings?: number | null
+          last_delivery_at?: string | null
+          last_error?: string | null
+          match_id?: string
+          non_striker?: string | null
+          status?: string
+          striker?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_simulators_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
             referencedRelation: "matches"
             referencedColumns: ["id"]
           },
@@ -311,12 +371,44 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      control_cricket_simulator: {
+        Args: { _action: string; _match_id: string }
+        Returns: {
+          bowler: string | null
+          bowler_over: number | null
+          deliveries_generated: number
+          generation: number
+          innings: number | null
+          last_delivery_at: string | null
+          last_error: string | null
+          match_id: string
+          non_striker: string | null
+          status: string
+          striker: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "match_simulators"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      next_cricket_batter: {
+        Args: { _exclude: string[]; _match_id: string; _team: string }
+        Returns: string
+      }
+      run_cricket_simulator_tick: {
+        Args: { _generation: number; _match_id: string }
+        Returns: string
       }
     }
     Enums: {

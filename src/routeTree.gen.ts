@@ -25,6 +25,7 @@ import { Route as MatchMatchIdRouteImport } from './routes/match/$matchId'
 import { Route as ApiMatchesIndexRouteImport } from './routes/api/matches/index'
 import { Route as ApiMatchesIdRouteImport } from './routes/api/matches/$id'
 import { Route as ApiMatchesIdBallsRouteImport } from './routes/api/matches/$id.balls'
+import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -105,6 +106,12 @@ const ApiMatchesIdBallsRoute = ApiMatchesIdBallsRouteImport.update({
   path: '/balls',
   getParentRoute: () => ApiMatchesIdRoute,
 } as any)
+const ApiWorkflowsWorkflowIdStepsRoute =
+  ApiWorkflowsWorkflowIdStepsRouteImport.update({
+    id: '/api/workflows/$workflowId/steps',
+    path: '/api/workflows/$workflowId/steps',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/api/matches/$id': typeof ApiMatchesIdRouteWithChildren
   '/api/matches/': typeof ApiMatchesIndexRoute
   '/api/matches/$id/balls': typeof ApiMatchesIdBallsRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -139,6 +147,7 @@ export interface FileRoutesByTo {
   '/api/matches/$id': typeof ApiMatchesIdRouteWithChildren
   '/api/matches': typeof ApiMatchesIndexRoute
   '/api/matches/$id/balls': typeof ApiMatchesIdBallsRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -158,6 +167,7 @@ export interface FileRoutesById {
   '/api/matches/$id': typeof ApiMatchesIdRouteWithChildren
   '/api/matches/': typeof ApiMatchesIndexRoute
   '/api/matches/$id/balls': typeof ApiMatchesIdBallsRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/api/matches/$id'
     | '/api/matches/'
     | '/api/matches/$id/balls'
+    | '/api/workflows/$workflowId/steps'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -194,6 +205,7 @@ export interface FileRouteTypes {
     | '/api/matches/$id'
     | '/api/matches'
     | '/api/matches/$id/balls'
+    | '/api/workflows/$workflowId/steps'
   id:
     | '__root__'
     | '/'
@@ -212,6 +224,7 @@ export interface FileRouteTypes {
     | '/api/matches/$id'
     | '/api/matches/'
     | '/api/matches/$id/balls'
+    | '/api/workflows/$workflowId/steps'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -228,6 +241,7 @@ export interface RootRouteChildren {
   MatchMatchIdRoute: typeof MatchMatchIdRoute
   ApiMatchesIdRoute: typeof ApiMatchesIdRouteWithChildren
   ApiMatchesIndexRoute: typeof ApiMatchesIndexRoute
+  ApiWorkflowsWorkflowIdStepsRoute: typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -344,6 +358,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMatchesIdBallsRouteImport
       parentRoute: typeof ApiMatchesIdRoute
     }
+    '/api/workflows/$workflowId/steps': {
+      id: '/api/workflows/$workflowId/steps'
+      path: '/api/workflows/$workflowId/steps'
+      fullPath: '/api/workflows/$workflowId/steps'
+      preLoaderRoute: typeof ApiWorkflowsWorkflowIdStepsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -386,6 +407,7 @@ const rootRouteChildren: RootRouteChildren = {
   MatchMatchIdRoute: MatchMatchIdRoute,
   ApiMatchesIdRoute: ApiMatchesIdRouteWithChildren,
   ApiMatchesIndexRoute: ApiMatchesIndexRoute,
+  ApiWorkflowsWorkflowIdStepsRoute: ApiWorkflowsWorkflowIdStepsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
