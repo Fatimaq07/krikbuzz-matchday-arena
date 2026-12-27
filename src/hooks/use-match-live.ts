@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { leaderboardKey, predictionsKey } from "@/lib/fan-data";
 import {
   ballsOptions,
   fetchAllBallsSince,
@@ -48,6 +49,9 @@ export function useMatchLive(matchId: string): LiveStatus {
             exact: true,
           });
           await queryClient.invalidateQueries({ queryKey: simulatorKey(matchId) });
+          // A finished over may have settled predictions.
+          await queryClient.invalidateQueries({ queryKey: predictionsKey(matchId) });
+          await queryClient.invalidateQueries({ queryKey: leaderboardKey });
         } while (again && alive);
       } catch {
         // The next announcement or reconnection reads from the same cursor again.

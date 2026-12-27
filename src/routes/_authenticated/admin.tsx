@@ -7,6 +7,7 @@ import { verifyAdminAccess } from "@/lib/account.functions";
 import { controlSimulator, getSimulatorState } from "@/lib/simulator.functions";
 import { ballsOptions, deliveryLabel, matchOptions } from "@/lib/cricket-data";
 import { simulatorKey, useMatchLive } from "@/hooks/use-match-live";
+import { chatReportsKey } from "@/lib/fan-data";
 import { Play, Pause, Square, Shield, Activity } from "lucide-react";
 import { Badge, ConnectionNotice, metadata, PageHeading, Panel } from "@/components/cricket";
 const MATCH_ID = "demo";
@@ -52,6 +53,21 @@ function Admin() {
     },
     onError: () => setMessage("The simulator could not be changed. Please try again."),
     onSettled: () => queryClient.invalidateQueries({ queryKey: simulatorKey(MATCH_ID) }),
+  });
+  const reports = useQuery({
+    queryKey: chatReportsKey,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_chat_reports");
+      if (error) throw new Error("Reports could not be loaded.");
+      return data;
+    },
+  });
+  const removeMessage = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("moderate_chat_message", { _message_id: id });
+      if (error) throw new Error(error.message);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: chatReportsKey }),
   });
   const status = simulator.data?.status;
   const score = match.data?.scorecard;
@@ -181,6 +197,56 @@ function Admin() {
               </table>
             </div>
             {!recent.length && <p className="content-pad">No deliveries recorded yet.</p>}
+          </Panel>
+          <Panel
+            title="Reported chat messages"
+            action={<Badge kind="neutral">{reports.data?.length ?? 0} OPEN</Badge>}
+          >
+            {reports.data?.length ? (
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>FAN</th>
+                      <th>MESSAGE</th>
+                      <th>REPORTS</th>
+                      <th>ACTION</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reports.data.map((r) => (
+                      <tr key={r.message_id}>
+                        <td>{r.author_name}</td>
+                        <td>{r.body}</td>
+                        <td>{r.reports}</td>
+                        <td>
+                          <button
+                            className="button"
+                            disabled={removeMessage.isPending}
+                            onClick={() => removeMessage.mutate(r.message_id)}
+                          >
+                            Remove
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="content-pad">
+                {reports.isError
+                  ? "Reports could not be loaded."
+                  : reports.isPending
+                    ? "Loading reports…"
+                    : "No reported messages."}
+              </p>
+            )}
+            {removeMessage.isError && (
+              <p className="content-pad" role="alert">
+                The message could not be removed.
+              </p>
+            )}
           </Panel>
         </div>
         <Panel title="Access & integration" icon={<Shield size={17} />}>

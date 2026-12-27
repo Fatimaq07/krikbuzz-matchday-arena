@@ -1,9 +1,20 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { matchOptions } from "@/lib/cricket-data";
-import { StoredMatchCard, MatchPending, MatchError, MatchMissing } from "@/components/match-data";
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Target, History, LockKeyhole, Trophy } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { matchOptions, matchesOptions } from "@/lib/cricket-data";
+import {
+  BUCKETS,
+  bucketLabel,
+  POINTS_PER_CORRECT,
+  predictionsKey,
+  predictionStateOptions,
+  type BucketValue,
+} from "@/lib/fan-data";
+import { useAuth } from "@/hooks/use-auth";
+import { useMatchLive } from "@/hooks/use-match-live";
+import { StoredMatchCard, MatchPending, MatchError, MatchMissing } from "@/components/match-data";
 import {
   Select,
   SelectTrigger,
@@ -16,7 +27,7 @@ export const Route = createFileRoute("/predictions")({
   head: () =>
     metadata(
       "Over predictions",
-      "Explore over-run predictions and friendly cricket competition in the Krikbuzz Live frontend demo.",
+      "Predict the runs in the next over and earn points on Krikbuzz Live.",
     ),
   loader: ({ context }) => context.queryClient.ensureQueryData(matchOptions("demo")),
   pendingComponent: MatchPending,
@@ -24,14 +35,49 @@ export const Route = createFileRoute("/predictions")({
   notFoundComponent: MatchMissing,
   component: Predictions,
 });
+const RESULT: Record<string, { text: string; kind: string }> = {
+  pending: { text: "WAITING FOR THE OVER", kind: "neutral" },
+  won: { text: "CORRECT", kind: "green" },
+  lost: { text: "MISSED", kind: "orange" },
+  void: { text: "CANCELLED", kind: "neutral" },
+};
 function Predictions() {
-  const { data } = useSuspenseQuery(matchOptions("demo"));
-  const [bucket, setBucket] = useState("");
-  const [innings, setInnings] = useState("1");
-  const [over, setOver] = useState(
-    String(Math.min(20, Math.floor((data.scorecard?.legal_balls ?? 0) / 6) + 1)),
-  );
+  const { user, loading } = useAuth();
+  const queryClient = useQueryClient();
+  const [matchId, setMatchId] = useState("demo");
+  const [bucket, setBucket] = useState<BucketValue | "">("");
   const [status, setStatus] = useState("");
+  useMatchLive(matchId);
+  const matches = useQuery(matchesOptions());
+  const { data: match } = useSuspenseQuery(matchOptions("demo"));
+  const state = useQuery(predictionStateOptions(matchId, user?.id));
+  const liveMatches = (matches.data?.matches ?? [match.match]).filter((m) => m.status === "live");
+  const target = state.data?.target ?? null;
+  const mine = state.data?.predictions ?? [];
+  const already = target
+    ? mine.find((p) => p.innings === target.innings && p.over_number === target.over_number)
+    : undefined;
+  const settled = mine.filter((p) => p.status === "won" || p.status === "lost");
+  const points = mine.reduce((sum, p) => sum + p.points, 0);
+  const submit = useMutation({
+    mutationFn: async (choice: BucketValue) => {
+      const { data, error } = await supabase.rpc("submit_prediction", {
+        _match_id: matchId,
+        _bucket: choice,
+      });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    onMutate: () => setStatus(""),
+    onSuccess: (saved) => {
+      setBucket("");
+      setStatus(
+        `Saved: ${bucketLabel(saved.bucket)} runs for over ${saved.over_number + 1} of innings ${saved.innings}. It is locked and will be scored when the over ends.`,
+      );
+    },
+    onError: (error) => setStatus(error.message),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: predictionsKey(matchId) }),
+  });
   return (
     <div className="page-content">
       <PageHeading
@@ -40,8 +86,8 @@ function Predictions() {
         eyebrow="OVER PREDICTIONS"
       />
       <ConnectionNotice>
-        Preview only. Predictions are not submitted or scored; lock status will come from the match
-        service.
+        Predictions are saved to your account and scored from the stored deliveries of the sample
+        match. One prediction per over, locked once submitted.
       </ConnectionNotice>
       <div className="two-columns">
         <div className="stack">
@@ -49,108 +95,175 @@ function Predictions() {
             title="Predict the over"
             icon={<Target size={18} />}
             action={
-              <Badge kind="orange">
-                <LockKeyhole size={11} /> PREVIEW ONLY
-              </Badge>
+              target ? (
+                <Badge>OPEN</Badge>
+              ) : (
+                <Badge kind="orange">
+                  <LockKeyhole size={11} /> {user ? "CLOSED" : loading ? "LOADING" : "SIGN IN"}
+                </Badge>
+              )
             }
           >
             <div className="content-pad">
               <div className="form-row">
                 <div className="field">
-                  <label id="innings-label">Innings</label>
-                  <Select value={innings} onValueChange={setInnings}>
-                    <SelectTrigger aria-labelledby="innings-label">
-                      <SelectValue />
+                  <label id="match-label">Match</label>
+                  <Select value={matchId} onValueChange={setMatchId}>
+                    <SelectTrigger aria-labelledby="match-label">
+                      <SelectValue placeholder="No match in progress" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="1">1st innings · India</SelectItem>
-                      <SelectItem value="2">2nd innings · Australia</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="field">
-                  <label id="over-label">Over</label>
-                  <Select value={over} onValueChange={setOver}>
-                    <SelectTrigger aria-labelledby="over-label">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Array.from({ length: 20 }, (_, i) => String(i + 1)).map((o) => (
-                        <SelectItem key={o} value={o}>
-                          Over {o}
+                      {liveMatches.map((m) => (
+                        <SelectItem key={m.id} value={m.id}>
+                          {m.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="field">
+                  <label>Over to predict</label>
+                  <p data-testid="prediction-target">
+                    {target
+                      ? `Over ${target.over_number + 1} · Innings ${target.innings}`
+                      : loading || (user && state.isPending)
+                        ? "Loading…"
+                        : user
+                          ? "No over is open"
+                          : "Sign in to see the open over"}
+                  </p>
+                </div>
               </div>
               <h2>How many runs will be scored?</h2>
               <p>
-                Select your bucket for over {over} of innings {innings}.
+                {target
+                  ? `Pick a range for over ${target.over_number + 1}. It locks as soon as you submit, and closes when the over starts.`
+                  : "Predictions open for the next over that has not started."}
               </p>
               <div className="prediction-buckets">
-                {["0–5", "6–10", "11+"].map((b) => (
+                {BUCKETS.map((b) => (
                   <button
-                    key={b}
+                    key={b.value}
                     className="prediction-bucket"
-                    aria-pressed={bucket === b}
+                    aria-pressed={bucket === b.value}
+                    disabled={!target || !!already}
                     onClick={() => {
-                      setBucket(b);
+                      setBucket(b.value);
                       setStatus("");
                     }}
                   >
-                    <strong>{b}</strong>
+                    <strong>{b.label}</strong>
                     <span>runs</span>
                   </button>
                 ))}
               </div>
-              <button
-                className="button primary full"
-                disabled={!bucket}
-                onClick={() =>
-                  setStatus(
-                    `You selected ${bucket} runs for over ${over}. This is a preview only; your prediction has not been saved.`,
-                  )
-                }
-              >
-                Preview my prediction <Target size={16} />
-              </button>
+              {!user && !loading ? (
+                <Link className="button primary full" to="/login">
+                  Sign in to predict <Target size={16} />
+                </Link>
+              ) : (
+                <button
+                  className="button primary full"
+                  disabled={!bucket || !target || !!already || submit.isPending}
+                  onClick={() => bucket && submit.mutate(bucket)}
+                >
+                  {submit.isPending ? "Saving…" : "Submit my prediction"} <Target size={16} />
+                </button>
+              )}
+              {already && !status && (
+                <p className="form-status" role="status">
+                  You predicted {bucketLabel(already.bucket)} runs for over{" "}
+                  {already.over_number + 1}. It is locked until the over ends.
+                </p>
+              )}
               {status && (
                 <p className="form-status" role="status">
                   {status}
                 </p>
               )}
+              {state.isError && (
+                <p className="form-status" role="alert">
+                  Your predictions could not be loaded. Please reload the page.
+                </p>
+              )}
             </div>
           </Panel>
           <Panel title="Your prediction history" icon={<History size={17} />}>
-            <div className="empty-state">
-              <History size={28} />
-              <h3>A fresh innings.</h3>
-              <p>No saved predictions. Your history will appear once predictions are connected.</p>
-            </div>
+            {mine.length ? (
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>OVER</th>
+                      <th>YOUR CALL</th>
+                      <th>ACTUAL RUNS</th>
+                      <th>RESULT</th>
+                      <th>POINTS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mine.map((p) => (
+                      <tr key={p.id}>
+                        <td>
+                          {p.over_number + 1} <small>· Inn {p.innings}</small>
+                        </td>
+                        <td>{bucketLabel(p.bucket)}</td>
+                        <td>{p.actual_runs ?? "—"}</td>
+                        <td>
+                          <Badge kind={RESULT[p.status]?.kind ?? "neutral"}>
+                            {RESULT[p.status]?.text ?? p.status}
+                          </Badge>
+                        </td>
+                        <td>{p.points}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="empty-state">
+                <History size={28} />
+                <h3>A fresh innings.</h3>
+                <p>
+                  {user
+                    ? "No predictions yet. Your calls and their results will appear here."
+                    : "Sign in to make predictions and see your history."}
+                </p>
+              </div>
+            )}
           </Panel>
         </div>
         <aside className="stack">
-          <StoredMatchCard id="demo" compact />
+          <Suspense fallback={<MatchPending />}>
+            <StoredMatchCard id={matchId} compact />
+          </Suspense>
           <Panel title="How it works" icon={<Trophy size={17} />}>
             <div className="content-pad">
               <p>
-                1. Choose the innings and over.
+                1. The next over that has not started is open.
                 <br />
                 2. Pick 0–5, 6–10 or 11+ runs.
                 <br />
-                3. Submit before the over locks.
+                3. Submit once; it cannot be changed.
                 <br />
-                4. See results on the leaderboard.
+                4. A correct call earns {POINTS_PER_CORRECT} points when the over ends.
               </p>
-              <span className="sample-label">Scoring and submission coming with integration.</span>
+              <span className="sample-label">
+                If an innings ends before the over is completed, that prediction is cancelled.
+              </span>
             </div>
           </Panel>
           <Panel>
             <div className="content-pad">
               <p>YOUR POINTS</p>
-              <h2 className="section-space">—</h2>
-              <p>Prediction points are not connected.</p>
+              <h2 className="section-space" data-testid="my-points">
+                {user ? points : "—"}
+              </h2>
+              <p>
+                {user
+                  ? `${settled.filter((p) => p.status === "won").length} correct of ${settled.length} scored predictions`
+                  : "Sign in to earn points."}
+              </p>
             </div>
           </Panel>
         </aside>

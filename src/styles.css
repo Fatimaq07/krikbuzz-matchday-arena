@@ -1930,3 +1930,38 @@ td strong {
     scroll-behavior: auto !important;
   }
 }
+.chat-messages.scroll {
+  max-height: 520px;
+  overflow-y: auto;
+}
+.chat-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+}
+.chat-action {
+  font-size: 10px;
+  color: var(--muted-foreground);
+  text-decoration: underline;
+}
+.chat-action:hover {
+  color: var(--primary);
+}
+.emoji-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.emoji-row button {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 14px;
+}
+.emoji-row button:hover {
+  border-color: var(--primary);
+}
+.ai-answer {
+  white-space: pre-wrap;
+}

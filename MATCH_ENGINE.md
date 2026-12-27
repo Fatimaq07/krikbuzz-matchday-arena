@@ -92,3 +92,17 @@ Leaderboard has no match scores or delivery data and no corresponding rankings e
 - Stored history is permanent, so a completed demo match cannot be replayed.
 - The demo match now contains simulated deliveries after the 14 seeded ones; the opt-in persisted tests assert only the seeded part.
 
+# M4–M6 — predictions, leaderboard, chat and AI
+
+- **Predictions:** `submit_prediction` saves one prediction per fan for the next over nobody has bowled in, under the same match lock as a delivery. No edits or deletes. A delivery trigger settles the over when its sixth legal ball is stored (10 points for the right range of 0–5, 6–10, 11+), and cancels predictions for overs an innings never completed. Fans read only their own rows.
+- **Leaderboard:** `get_leaderboard` ranks settled predictions by points, then correct calls, then fewest predictions; equal fans share a rank. Names are first name plus initial. Overall or per match.
+- **Chat:** messages and reports are reachable only through functions: read and send need sign-in, the sender name is set by the server, 1–280 characters, 5 messages per 10 seconds, no repeat within 30 seconds, one report per fan per message, removal and the report list are admin-only. Changes are announced on the private channel `chat:<match>`.
+- **Ask AI:** signed-in only; the server sends the stored scorecards, player figures, per-over totals and last 18 deliveries to the Lovable AI Gateway with instructions not to invent anything. Nothing is stored.
+
+## Checked on 27 Dec 2026 (preview)
+- Prediction saved, locked, survived reload; a second call for the same over was refused; it settled live as correct (over 9 = 6 runs, 10 points) and the leaderboard showed rank 1.
+- Start, Pause, Resume and Stop from the admin page drove a real background run: 13 deliveries (#49–#61), 3.0 s apart while running.
+- Chat: message shown in a second browser without reload; repeat refused; 5th message inside 10 seconds refused; 281 characters refused; report listed for the admin; removal disappeared from the other browser.
+- AI: summary matched the stored scorecard; a question about a player not in the match was answered as not available.
+- Not exercised: wickets, innings change and cancelled predictions in a live run; tie ranking with several fans; AI error paths; chat with two different accounts.
+

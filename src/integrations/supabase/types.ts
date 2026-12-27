@@ -120,6 +120,81 @@ export type Database = {
           },
         ]
       }
+      chat_messages: {
+        Row: {
+          author_name: string
+          body: string
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          id: string
+          match_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_name: string
+          body: string
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          match_id: string
+          user_id: string
+        }
+        Update: {
+          author_name?: string
+          body?: string
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          match_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_reports: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string
+          reason: string
+          reporter_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id: string
+          reason?: string
+          reporter_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string
+          reason?: string
+          reporter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_players: {
         Row: {
           balls_faced: number
@@ -325,6 +400,57 @@ export type Database = {
         }
         Relationships: []
       }
+      predictions: {
+        Row: {
+          actual_runs: number | null
+          bucket: string
+          created_at: string
+          id: string
+          innings: number
+          match_id: string
+          over_number: number
+          points: number
+          settled_at: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_runs?: number | null
+          bucket: string
+          created_at?: string
+          id?: string
+          innings: number
+          match_id: string
+          over_number: number
+          points?: number
+          settled_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          actual_runs?: number | null
+          bucket?: string
+          created_at?: string
+          id?: string
+          innings?: number
+          match_id?: string
+          over_number?: number
+          points?: number
+          settled_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "predictions_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -395,6 +521,41 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      fan_display_name: { Args: { _user_id: string }; Returns: string }
+      get_chat_messages: {
+        Args: { _match_id: string }
+        Returns: {
+          author_name: string
+          body: string
+          created_at: string
+          id: string
+          is_mine: boolean
+        }[]
+      }
+      get_chat_reports: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          author_name: string
+          body: string
+          created_at: string
+          latest_reason: string
+          match_id: string
+          message_id: string
+          reports: number
+        }[]
+      }
+      get_leaderboard: {
+        Args: { _match_id?: string }
+        Returns: {
+          accuracy: number
+          correct: number
+          display_name: string
+          is_me: boolean
+          place: number
+          points: number
+          total: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -402,13 +563,55 @@ export type Database = {
         }
         Returns: boolean
       }
+      moderate_chat_message: {
+        Args: { _message_id: string }
+        Returns: undefined
+      }
       next_cricket_batter: {
         Args: { _exclude: string[]; _match_id: string; _team: string }
         Returns: string
       }
+      prediction_bucket: { Args: { _runs: number }; Returns: string }
+      prediction_target: {
+        Args: { _match_id: string }
+        Returns: {
+          innings: number
+          over_number: number
+        }[]
+      }
+      report_chat_message: {
+        Args: { _message_id: string; _reason?: string }
+        Returns: undefined
+      }
       run_cricket_simulator_tick: {
         Args: { _generation: number; _match_id: string }
         Returns: string
+      }
+      send_chat_message: {
+        Args: { _body: string; _match_id: string }
+        Returns: string
+      }
+      submit_prediction: {
+        Args: { _bucket: string; _match_id: string }
+        Returns: {
+          actual_runs: number | null
+          bucket: string
+          created_at: string
+          id: string
+          innings: number
+          match_id: string
+          over_number: number
+          points: number
+          settled_at: string | null
+          status: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "predictions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
     }
     Enums: {

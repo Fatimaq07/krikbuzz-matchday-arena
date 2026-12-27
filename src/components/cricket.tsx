@@ -17,7 +17,9 @@ import {
   Zap,
 } from "lucide-react";
 import { AccountMenu } from "./account-menu";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
+import { initialsOf, leaderboardOptions } from "@/lib/fan-data";
 import type { MatchData } from "@/lib/cricket-data";
 import { StoredMatchCard } from "./match-data";
 import stadium from "@/assets/cricket-stadium.asset.json";
@@ -126,7 +128,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <footer className="page-footer">
           <span>© 2026 Krikbuzz Live. For the fans, by the fans.</span>
           <span>
-            <CircleHelp size={13} /> Stored sample matches · Predictions preview
+            <CircleHelp size={13} /> Stored sample matches · Simulated demo
           </span>
         </footer>
       </div>
@@ -337,30 +339,26 @@ export function Fixtures() {
     </div>
   );
 }
-export const leaders = [
-  { name: "CricketKing", initials: "CK", points: 2450, correct: 48, color: "green" },
-  { name: "YorkerMaster", initials: "YM", points: 2320, correct: 45, color: "violet" },
-  { name: "CoverDrive", initials: "CD", points: 2180, correct: 42, color: "orange" },
-  { name: "BoundaryBoss", initials: "BB", points: 2040, correct: 39, color: "blue" },
-  { name: "SpinWizard", initials: "SW", points: 1960, correct: 37, color: "green" },
-];
 export function Avatar({ initials, color = "green" }: { initials: string; color?: string }) {
   return <span className={`avatar ${color}`}>{initials}</span>;
 }
 export function LeaderPreview() {
+  const { user } = useAuth();
+  const board = useQuery(leaderboardOptions(null, user?.id));
+  const top = (board.data ?? []).slice(0, 3);
   return (
     <Panel
       title="Top of the game"
       icon={<Trophy size={17} className="text-warning" />}
-      action={<Badge kind="neutral">DEMO</Badge>}
+      action={<Badge kind="neutral">RANKINGS</Badge>}
     >
       <div className="mini-leaders">
-        {leaders.slice(0, 3).map((l, i) => (
-          <div className="mini-leader" key={l.name}>
-            <span className={`rank rank-${i}`}>{i + 1}</span>
-            <Avatar initials={l.initials} color={l.color} />
+        {top.map((l, i) => (
+          <div className="mini-leader" key={`${l.place}-${l.display_name}-${i}`}>
+            <span className={`rank rank-${i}`}>{l.place}</span>
+            <Avatar initials={initialsOf(l.display_name)} color={["green", "violet", "orange"][i] ?? "green"} />
             <div>
-              <strong>{l.name}</strong>
+              <strong>{l.display_name}</strong>
               <span>{l.correct} correct predictions</span>
             </div>
             <strong className="leader-points">
@@ -369,6 +367,11 @@ export function LeaderPreview() {
             </strong>
           </div>
         ))}
+        {!top.length && (
+          <p className="content-pad">
+            {board.isPending ? "Loading rankings…" : "No scored predictions yet."}
+          </p>
+        )}
       </div>
       <Link to="/leaderboard" className="subtle-link">
         View full leaderboard <ArrowRight size={15} />
@@ -383,7 +386,7 @@ export function PredictionPromo() {
         <div className="icon-tile">
           <Target size={23} />
         </div>
-        <Badge>PREVIEW ONLY</Badge>
+        <Badge>10 PTS PER CALL</Badge>
       </div>
       <h2>
         Think you know
@@ -498,7 +501,7 @@ export function HomePage({ matchIds }: { matchIds: string[] }) {
             <Link to="/ask-ai">
               Meet the Match AI <ArrowRight size={15} />
             </Link>
-            <span className="sample-label">AI connection coming later</span>
+            <span className="sample-label">Answers use stored match statistics</span>
           </Panel>
         </aside>
       </div>
