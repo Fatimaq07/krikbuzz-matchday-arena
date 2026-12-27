@@ -64,6 +64,13 @@
       "when": 1798371112460,
       "tag": "0008_tighten_simulator_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798371530434,
+      "tag": "0009_simulator_announcements_without_status",
+      "breakpoints": true
     }
   ]
 }
