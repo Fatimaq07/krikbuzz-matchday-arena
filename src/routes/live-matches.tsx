@@ -1,14 +1,27 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { matchesOptions, matchOptions } from "@/lib/cricket-data";
+import { StoredMatchCard, MatchPending, MatchError, MatchMissing } from "@/components/match-data";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Fixtures, MatchCard, PageHeading, ConnectionNotice, metadata } from "@/components/cricket";
+import { Fixtures, PageHeading, ConnectionNotice, metadata } from "@/components/cricket";
 export const Route = createFileRoute("/live-matches")({
   head: () =>
     metadata(
       "Live matches",
       "Explore the sample cricket match and upcoming fixtures in Krikbuzz Live.",
     ),
+  loader: async ({ context }) => {
+    const data = await context.queryClient.ensureQueryData(matchesOptions());
+    await Promise.all(
+      data.matches.map((m) => context.queryClient.ensureQueryData(matchOptions(m.id))),
+    );
+  },
+  pendingComponent: MatchPending,
+  errorComponent: MatchError,
+  notFoundComponent: MatchMissing,
   component: LiveMatches,
 });
 function LiveMatches() {
+  const { data } = useSuspenseQuery(matchesOptions());
   return (
     <div className="page-content">
       <PageHeading
@@ -17,7 +30,7 @@ function LiveMatches() {
         eyebrow="MATCH CENTRAL"
       />
       <ConnectionNotice>
-        This is a frontend demo. Scores are sample data, not a live feed.
+        Scores come from stored sample matches. No automatic simulator or live feed is connected.
       </ConnectionNotice>
       <div className="tabs-row">
         <Link to="/live-matches" className="active">
@@ -28,7 +41,11 @@ function LiveMatches() {
         </Link>
       </div>
       <div style={{ maxWidth: 760 }}>
-        <MatchCard />
+        {data.matches.length ? (
+          data.matches.map((m) => <StoredMatchCard key={m.id} id={m.id} />)
+        ) : (
+          <p>No stored matches yet.</p>
+        )}
         <div className="section-heading section-space" id="upcoming">
           <h2>Coming up next</h2>
           <span>Sample schedule</span>

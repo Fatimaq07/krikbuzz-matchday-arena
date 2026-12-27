@@ -1,9 +1,7 @@
-# Phase 2: Live Cricket Match Engine
-- [x] Create persistent matches, players, immutable balls and atomic scorecards with demo initialization.
-- [x] Add reusable scoring rules and read-only REST endpoints.
-- [x] Verify scoring, incremental delivery reads, security and existing authentication/navigation.
-- [x] Document endpoints and remaining simulator/UI integration limits.
+# Phase 2 completion
+- [x] Correct bulk delivery numbering and safely repair exclusively generated demo labels.
+- [x] Connect match cards and Match Centre to read-only server data, retaining prediction/ranking previews.
+- [x] Persist a labelled scoring verification match and test scoring, API responses and security.
+- [x] Review, verify pages and document results and limitations.
 
-Verification: 29 tests passed; actual HTTP endpoints and cursor filtering passed; existing account/profile session survived refresh; authenticated direct delivery writes were denied. Independent review found no critical/high issues.
-
-Intentional limits: no automatic simulator or WebSocket; UI scores remain labelled fixed samples. Full scoring/API details are in MATCH_ENGINE.md.
+Verification: 47 automated tests passed, including persisted first-innings transition and chase; desktop/mobile pages, error/retry and empty states passed; signed-out and signed-in fan direct writes denied. Review fresh-database replay concern is not applicable to this project’s shared, already-migrated Lovable Cloud instance; recorded in MATCH_ENGINE.md for future database reconstruction.

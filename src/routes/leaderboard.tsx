@@ -43,7 +43,7 @@ function Leaderboard() {
         <div className="stat-item">
           <span>YOUR RANK</span>
           <strong>—</strong>
-          <small>No connected account</small>
+          <small>Prediction scoring not connected</small>
         </div>
       </div>
       <Panel
@@ -102,7 +102,7 @@ function Leaderboard() {
           <div>
             <h2>Your place is waiting.</h2>
             <p className="text-muted-foreground">
-              Your own rank will be highlighted when accounts are connected.
+              Your own rank will appear once prediction scoring is connected.
             </p>
           </div>
           <Link className="button primary" to="/predictions">

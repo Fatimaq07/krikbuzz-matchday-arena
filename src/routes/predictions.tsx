@@ -1,3 +1,6 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { matchOptions } from "@/lib/cricket-data";
+import { StoredMatchCard, MatchPending, MatchError, MatchMissing } from "@/components/match-data";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Target, History, LockKeyhole, Trophy } from "lucide-react";
@@ -8,26 +11,26 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import {
-  Badge,
-  ConnectionNotice,
-  metadata,
-  PageHeading,
-  Panel,
-  MatchCard,
-} from "@/components/cricket";
+import { Badge, ConnectionNotice, metadata, PageHeading, Panel } from "@/components/cricket";
 export const Route = createFileRoute("/predictions")({
   head: () =>
     metadata(
       "Over predictions",
       "Explore over-run predictions and friendly cricket competition in the Krikbuzz Live frontend demo.",
     ),
+  loader: ({ context }) => context.queryClient.ensureQueryData(matchOptions("demo")),
+  pendingComponent: MatchPending,
+  errorComponent: MatchError,
+  notFoundComponent: MatchMissing,
   component: Predictions,
 });
 function Predictions() {
+  const { data } = useSuspenseQuery(matchOptions("demo"));
   const [bucket, setBucket] = useState("");
   const [innings, setInnings] = useState("1");
-  const [over, setOver] = useState("19");
+  const [over, setOver] = useState(
+    String(Math.min(20, Math.floor((data.scorecard?.legal_balls ?? 0) / 6) + 1)),
+  );
   const [status, setStatus] = useState("");
   return (
     <div className="page-content">
@@ -72,7 +75,7 @@ function Predictions() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {["19", "20"].map((o) => (
+                      {Array.from({ length: 20 }, (_, i) => String(i + 1)).map((o) => (
                         <SelectItem key={o} value={o}>
                           Over {o}
                         </SelectItem>
@@ -123,15 +126,12 @@ function Predictions() {
             <div className="empty-state">
               <History size={28} />
               <h3>A fresh innings.</h3>
-              <p>
-                No saved predictions. Your history will appear once accounts and predictions are
-                connected.
-              </p>
+              <p>No saved predictions. Your history will appear once predictions are connected.</p>
             </div>
           </Panel>
         </div>
         <aside className="stack">
-          <MatchCard compact />
+          <StoredMatchCard id="demo" compact />
           <Panel title="How it works" icon={<Trophy size={17} />}>
             <div className="content-pad">
               <p>
@@ -150,7 +150,7 @@ function Predictions() {
             <div className="content-pad">
               <p>YOUR POINTS</p>
               <h2 className="section-space">—</h2>
-              <p>No account is connected.</p>
+              <p>Prediction points are not connected.</p>
             </div>
           </Panel>
         </aside>

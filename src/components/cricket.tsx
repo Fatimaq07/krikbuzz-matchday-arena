@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { AccountMenu } from "./account-menu";
 import { useAuth } from "@/hooks/use-auth";
+import type { MatchData } from "@/lib/cricket-data";
+import { StoredMatchCard } from "./match-data";
 import stadium from "@/assets/cricket-stadium.asset.json";
 
 export const navigation = [
@@ -124,7 +126,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <footer className="page-footer">
           <span>© 2026 Krikbuzz Live. For the fans, by the fans.</span>
           <span>
-            <CircleHelp size={13} /> Frontend preview · Sample match data
+            <CircleHelp size={13} /> Stored sample matches · Predictions preview
           </span>
         </footer>
       </div>
@@ -221,60 +223,67 @@ export function Ball({ value }: { value: string }) {
     </span>
   );
 }
-export function MatchCard({ compact = false }: { compact?: boolean }) {
+export function MatchCard({ compact = false, data }: { compact?: boolean; data: MatchData }) {
+  const { match, scorecard, scorecards } = data;
   return (
     <Panel className={`match-card ${compact ? "compact" : ""}`}>
       <div className="match-meta">
         <span>
-          <span className="status-dot" /> DEMO MATCH
+          <span className="status-dot" /> STORED MATCH
         </span>
-        <span>ICC Men’s T20 World Cup · Super 8</span>
+        <span>{match.name}</span>
         <Badge kind="neutral">T20</Badge>
       </div>
-      <div className="score-row">
-        <div className="team-name">
-          <TeamFlag team="IND" />
-          <div>
-            <strong>India</strong>
-            <span>Batting</span>
+      {[match.team1, match.team2].map((team, i) => {
+        const score = scorecards.find((s) => s.batting_team === team);
+        const started = score && score.innings <= match.current_innings;
+        return (
+          <div className={`score-row ${i ? "second" : ""}`} key={team}>
+            <div className="team-name">
+              <TeamFlag team={team === "India" ? "IND" : team === "Australia" ? "AUS" : team} />
+              <div>
+                <strong>{team}</strong>
+                <span>
+                  {match.status === "completed"
+                    ? "Innings complete"
+                    : match.batting_team === team
+                      ? "Batting"
+                      : started
+                        ? "Innings complete"
+                        : "Yet to bat"}
+                </span>
+              </div>
+            </div>
+            <div className="score">
+              {started ? (
+                <>
+                  <strong>
+                    {score.total_runs}
+                    <span>/{score.wickets}</span>
+                  </strong>
+                  <span>({score.overs} overs)</span>
+                </>
+              ) : (
+                <strong className="dash-score">—</strong>
+              )}
+            </div>
           </div>
-        </div>
-        <div className="score">
-          <strong>
-            186<span>/4</span>
-          </strong>
-          <span>(18.2 overs)</span>
-        </div>
-      </div>
-      <div className="score-row second">
-        <div className="team-name">
-          <TeamFlag team="AUS" />
-          <div>
-            <strong>Australia</strong>
-            <span>Yet to bat</span>
-          </div>
-        </div>
-        <div className="score">
-          <strong className="dash-score">—</strong>
-        </div>
-      </div>
+        );
+      })}
       <div className="match-insight">
-        <span>India won the toss and elected to bat</span>
         <span>
-          CRR <strong>10.15</strong>
+          {match.status === "completed"
+            ? "Match completed"
+            : `Innings ${match.current_innings} · ${match.batting_team} batting`}
+        </span>
+        <span>
+          CRR <strong>{Number(scorecard?.run_rate ?? 0).toFixed(2)}</strong>
         </span>
       </div>
       <div className="current-over">
-        <span>This over</span>
-        <Ball value="4" />
-        <Ball value="1" />
-        <span className="ball unplayed">·</span>
-        <span className="ball unplayed">·</span>
-        <span className="ball unplayed">·</span>
-        <span className="ball unplayed">·</span>
-        <span className="over-total">5 runs</span>
+        <span>Stored score · No automatic live updates</span>
       </div>
-      <Link to="/match/$matchId" params={{ matchId: "demo" }} className="match-link">
+      <Link to="/match/$matchId" params={{ matchId: match.id }} className="match-link">
         View Match Centre <ArrowRight size={17} />
       </Link>
     </Panel>
@@ -374,7 +383,7 @@ export function PredictionPromo() {
         <div className="icon-tile">
           <Target size={23} />
         </div>
-        <Badge>OVER 19</Badge>
+        <Badge>PREVIEW ONLY</Badge>
       </div>
       <h2>
         Think you know
@@ -398,7 +407,7 @@ export function PredictionPromo() {
     </Panel>
   );
 }
-export function HomePage() {
+export function HomePage({ matchIds }: { matchIds: string[] }) {
   return (
     <div className="page-content home-content">
       <div className="welcome-line">
@@ -443,13 +452,19 @@ export function HomePage() {
           <div className="section-heading">
             <h2>
               <Radio size={19} className="text-primary" /> In the spotlight{" "}
-              <Badge kind="neutral">1 MATCH</Badge>
+              <Badge kind="neutral">{matchIds.length} MATCHES</Badge>
             </h2>
             <Link to="/live-matches">
               All matches <ChevronRight size={15} />
             </Link>
           </div>
-          <MatchCard />
+          {matchIds.length ? (
+            matchIds.map((id) => <StoredMatchCard key={id} id={id} />)
+          ) : (
+            <Panel>
+              <p className="content-pad">No stored matches yet.</p>
+            </Panel>
+          )}
           <div className="section-heading fixtures-heading">
             <h2>Coming up next</h2>
             <span>Sample schedule</span>

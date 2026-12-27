@@ -43,6 +43,13 @@
       "when": 1798352121397,
       "tag": "0005_close_direct_match_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798353378522,
+      "tag": "0006_correct_delivery_numbering_and_demo_labels",
+      "breakpoints": true
     }
   ]
 }

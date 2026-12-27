@@ -1,4 +1,5 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Activity, Sparkles, Radio } from "lucide-react";
 import {
   Ball,
@@ -9,107 +10,85 @@ import {
   Panel,
   PredictionPromo,
 } from "@/components/cricket";
-const deliveries = [
-  {
-    over: "18.2",
-    result: "1",
-    title: "Starc to Hardik Pandya, 1 run",
-    text: "A full delivery outside off. Hardik drives it to long-off and rotates the strike.",
-  },
-  {
-    over: "18.1",
-    result: "4",
-    title: "Starc to Hardik Pandya, FOUR!",
-    text: "In the slot and punished! A clean drive through extra cover races away to the boundary.",
-  },
-  {
-    over: "17.6",
-    result: "6",
-    title: "Cummins to Suryakumar Yadav, SIX!",
-    text: "What a finish to the over. Suryakumar picks up the short ball and sends it over fine leg.",
-  },
-  {
-    over: "17.5",
-    result: "1",
-    title: "Cummins to Hardik Pandya, 1 run",
-    text: "Worked into the leg side for a comfortable single.",
-  },
-  {
-    over: "17.4",
-    result: "W",
-    title: "Cummins to Rishabh Pant, OUT!",
-    text: "A slower ball does the trick. Pant looks to clear long-on but finds the fielder.",
-  },
-  {
-    over: "17.3",
-    result: "4",
-    title: "Cummins to Rishabh Pant, FOUR!",
-    text: "A clever late cut finds the gap behind point. Beautiful placement.",
-  },
-];
+import { MatchPending, MatchError, MatchMissing } from "@/components/match-data";
+import { matchOptions, ballsOptions, deliveryLabel, runsByOver } from "@/lib/cricket-data";
 export const Route = createFileRoute("/match/$matchId")({
   head: () =>
     metadata(
-      "India vs Australia · Match centre",
-      "Explore the demo match scoreboard, ball-by-ball commentary and cricket statistics.",
+      "Match centre",
+      "Stored cricket scorecards, player statistics and ball-by-ball history on Krikbuzz Live.",
     ),
-  loader: ({ params }) => {
-    if (params.matchId !== "demo") throw notFound();
+  loader: async ({ params, context }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(matchOptions(params.matchId)),
+      context.queryClient.ensureQueryData(ballsOptions(params.matchId)),
+    ]);
   },
-  notFoundComponent: () => (
-    <div className="page-content">
-      <h1>Match not found</h1>
-      <p>Only the sample match is available.</p>
-      <Link className="button section-space" to="/live-matches">
-        Explore matches
-      </Link>
-    </div>
-  ),
-  errorComponent: () => (
-    <div className="page-content">
-      <h1>Match unavailable</h1>
-      <Link to="/live-matches">Back to matches</Link>
-    </div>
-  ),
+  pendingComponent: MatchPending,
+  notFoundComponent: MatchMissing,
+  errorComponent: MatchError,
   component: MatchCentre,
 });
 function MatchCentre() {
+  const { matchId } = Route.useParams();
+  const { data } = useSuspenseQuery(matchOptions(matchId));
+  const { data: balls } = useSuspenseQuery(ballsOptions(matchId));
+  const { match, scorecard: score, players } = data;
+  const inningsBalls = balls.filter((b) => b.innings === match.current_innings);
+  const batters = players.filter(
+    (p) => p.team === match.batting_team && (p.balls_faced > 0 || p.dismissed),
+  );
+  const bowlers = players.filter(
+    (p) => p.team === match.bowling_team && (p.bowling_legal_balls > 0 || p.runs_conceded > 0),
+  );
+  const groups = runsByOver(balls, match.current_innings);
+  const completed = groups.filter((g) => g.legal === 6).slice(-6);
   return (
     <div className="page-content">
       <Link className="match-back" to="/live-matches">
         <ArrowLeft size={14} /> Back to matches
       </Link>
       <ConnectionNotice>
-        Demo match · Fixed sample data. No live simulator or WebSocket is connected.
+        Stored sample match · Scores and history come from the match API. No simulator or automatic
+        live updates.
       </ConnectionNotice>
       <div className="two-columns">
         <div className="stack">
           <div className="match-big">
-            <MatchCard />
+            <MatchCard data={data} />
           </div>
-          <div className="stat-grid">
-            <div className="stat-item">
-              <span>CURRENT RUN RATE</span>
-              <strong>10.15</strong>
+          {!score ? (
+            <Panel>
+              <p className="content-pad">No scorecard available.</p>
+            </Panel>
+          ) : (
+            <div className="stat-grid">
+              <div className="stat-item">
+                <span>CURRENT RUN RATE</span>
+                <strong>{Number(score.run_rate ?? 0).toFixed(2)}</strong>
+              </div>
+              <div className="stat-item">
+                <span>PROJECTED SCORE</span>
+                <strong>
+                  {score.legal_balls ? Math.round(Number(score.run_rate ?? 0) * 20) : "—"}
+                </strong>
+                <small>At current run rate · Estimate</small>
+              </div>
+              <div className="stat-item">
+                <span>BOUNDARIES</span>
+                <strong>
+                  {inningsBalls.filter((b) => b.batter_runs === 4).length} <small>4s</small> ·{" "}
+                  {inningsBalls.filter((b) => b.batter_runs === 6).length} <small>6s</small>
+                </strong>
+              </div>
+              <div className="stat-item">
+                <span>INNINGS</span>
+                <strong>{match.current_innings === 1 ? "1st" : "2nd"}</strong>
+                <small>{match.batting_team} batting</small>
+              </div>
             </div>
-            <div className="stat-item">
-              <span>PROJECTED SCORE</span>
-              <strong>203</strong>
-              <small>At current run rate</small>
-            </div>
-            <div className="stat-item">
-              <span>BOUNDARIES</span>
-              <strong>
-                18 <small>4s</small> · 9 <small>6s</small>
-              </strong>
-            </div>
-            <div className="stat-item">
-              <span>INNINGS</span>
-              <strong>1st</strong>
-              <small>India batting</small>
-            </div>
-          </div>
-          <Panel title="At the crease" icon={<Activity size={16} />}>
+          )}
+          <Panel title="Batting scorecard" icon={<Activity size={16} />}>
             <div className="table-scroll">
               <table>
                 <thead>
@@ -123,84 +102,127 @@ function MatchCentre() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td>
-                      <strong>Suryakumar Yadav *</strong>
-                    </td>
-                    <td>64</td>
-                    <td>35</td>
-                    <td>5</td>
-                    <td>4</td>
-                    <td>182.86</td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <strong>Hardik Pandya</strong>
-                    </td>
-                    <td>22</td>
-                    <td>12</td>
-                    <td>2</td>
-                    <td>1</td>
-                    <td>183.33</td>
-                  </tr>
+                  {batters.map((p) => (
+                    <tr key={p.id}>
+                      <td>
+                        <strong>{p.name}</strong>
+                        <small>{p.dismissed ? " · Out" : " · Not out"}</small>
+                      </td>
+                      <td>{p.batting_runs}</td>
+                      <td>{p.balls_faced}</td>
+                      <td>{p.fours}</td>
+                      <td>{p.sixes}</td>
+                      <td>
+                        {p.balls_faced
+                          ? ((p.batting_runs * 100) / p.balls_faced).toFixed(2)
+                          : "0.00"}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
+            {!batters.length && <p className="content-pad">No batting statistics yet.</p>}
             <div className="content-pad">
-              <p>
-                Bowling: <strong>Mitchell Starc</strong> · 3.2 overs · 36 runs · 1 wicket · Economy
-                10.80
-              </p>
+              {bowlers.map((p) => (
+                <p key={p.id}>
+                  Bowling: <strong>{p.name}</strong> · {Math.floor(p.bowling_legal_balls / 6)}.
+                  {p.bowling_legal_balls % 6} overs · {p.runs_conceded} runs · {p.bowling_wickets}{" "}
+                  wickets · Economy{" "}
+                  {p.bowling_legal_balls
+                    ? ((p.runs_conceded * 6) / p.bowling_legal_balls).toFixed(2)
+                    : "0.00"}
+                </p>
+              ))}
+              {!bowlers.length && <p>No bowling statistics yet.</p>}
             </div>
           </Panel>
           <Panel
             title="Ball-by-ball commentary"
             icon={<Radio size={16} />}
-            action={<Badge kind="neutral">SAMPLE FEED</Badge>}
+            action={<Badge kind="neutral">STORED HISTORY</Badge>}
           >
-            {deliveries.map((d) => (
-              <div className="commentary-item" key={d.over}>
-                <span className="delivery-no">{d.over}</span>
-                <Ball value={d.result} />
-                <div>
-                  <strong>{d.title}</strong>
-                  <p>{d.text}</p>
+            {balls.length ? (
+              [...balls].reverse().map((b) => (
+                <div className="commentary-item" key={b.id}>
+                  <span className="delivery-no">
+                    {b.over_number}.{b.ball_number}
+                    <small>
+                      {" "}
+                      · #{b.seq} · Inn {b.innings}
+                    </small>
+                  </span>
+                  <Ball value={deliveryLabel(b)} />
+                  <div>
+                    <strong>
+                      {b.bowler} to {b.batter} · {deliveryLabel(b)}
+                    </strong>
+                    <p>{b.commentary || "No commentary stored for this delivery."}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            ) : (
+              <p className="content-pad">No deliveries recorded yet.</p>
+            )}
           </Panel>
         </div>
         <aside className="stack">
           <PredictionPromo />
           <Panel title="Recent balls">
             <div className="content-pad">
-              <p>Over 18 · 12 runs</p>
-              <div className="current-over">
-                {["1", "0", "4", "W", "1", "6"].map((v, i) => (
-                  <Ball key={i} value={v} />
-                ))}
-              </div>
-              <p>Over 19 in progress · 5 runs</p>
-              <div className="current-over">
-                <Ball value="4" />
-                <Ball value="1" />
-              </div>
+              {groups.slice(-2).map((g) => (
+                <div key={g.over}>
+                  <p>
+                    Over {g.over + 1} · {g.runs} runs
+                    {g.legal === 6 ? " · Complete" : " · In progress"}
+                  </p>
+                  <div className="current-over">
+                    {inningsBalls
+                      .filter((b) => b.over_number === g.over)
+                      .map((b) => (
+                        <Ball key={b.id} value={deliveryLabel(b)} />
+                      ))}
+                  </div>
+                </div>
+              ))}
+              {!groups.length && <p>No deliveries in this innings.</p>}
             </div>
           </Panel>
           <Panel title="Runs by over">
             <div className="content-pad">
-              <p>Last 6 completed overs · Sample stats</p>
-              <div
-                className="chart"
-                role="img"
-                aria-label="Runs in overs 13 to 18: 8, 14, 6, 11, 9, 12"
-              >
-                {[8, 14, 6, 11, 9, 12].map((r, i) => (
-                  <div className="chart-col" key={i} style={{ height: r * 7 }}>
-                    <span>{i + 13}</span>
-                  </div>
-                ))}
-              </div>
+              <p>Last {completed.length} completed overs · Stored stats</p>
+              {completed.length ? (
+                <div
+                  className="chart"
+                  role="img"
+                  aria-label={`Runs by completed over: ${completed.map((g) => `${g.over + 1}: ${g.runs}`).join(", ")}`}
+                >
+                  {completed.map((g) => (
+                    <div
+                      className="chart-col"
+                      key={g.over}
+                      style={{ height: Math.max(4, g.runs * 7) }}
+                    >
+                      <span>{g.over + 1}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p>No completed overs yet.</p>
+              )}
+            </div>
+          </Panel>
+          <Panel title="Innings scorecards">
+            <div className="content-pad">
+              {data.scorecards.map((s) => (
+                <p key={s.innings}>
+                  Innings {s.innings} · {s.batting_team}:{" "}
+                  <strong>
+                    {s.total_runs}/{s.wickets}
+                  </strong>{" "}
+                  ({s.overs} overs) · RR {Number(s.run_rate ?? 0).toFixed(2)}
+                </p>
+              ))}
             </div>
           </Panel>
           <Panel title="AI commentary" icon={<Sparkles size={16} />}>
