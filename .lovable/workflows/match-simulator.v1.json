@@ -1,0 +1,56 @@
+{
+  "manifestVersion": 1,
+  "sdkVersion": "1.4.0",
+  "workflowId": "match-simulator",
+  "description": "Plays the demo match on the server, one stored delivery every three seconds, until an admin pauses or stops it or the match ends.",
+  "workflowVersion": "v1",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "generation": {
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991,
+        "type": "integer"
+      },
+      "matchId": {
+        "const": "demo",
+        "type": "string"
+      }
+    },
+    "required": [
+      "matchId",
+      "generation"
+    ],
+    "type": "object"
+  },
+  "triggers": [],
+  "graph": {
+    "source": "inferred",
+    "scope": "handler",
+    "complete": true,
+    "nodes": [
+      {
+        "id": "node-0",
+        "label": "Delivery batches",
+        "loop": {
+          "groupId": "delivery-batches",
+          "step": {
+            "stepIdTemplate": "simulate-batch-{batch}",
+            "description": "Adds one simulated delivery to the demo match every three seconds, for up to four minutes per batch.\n- Each delivery is stored and scored before fans are told about it.\n- Stops straight away when an admin pauses or stops the simulator, or starts it again.\n- Stops when the match is complete.\n- Does nothing in the remaining batches once it has stopped.",
+            "executionPolicy": {
+              "maxAttempts": 3,
+              "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_FIXED",
+              "retryBaseMs": 1000,
+              "hasCustomShouldRetry": false,
+              "timeoutMs": 300000
+            }
+          }
+        }
+      }
+    ],
+    "edges": [],
+    "diagnostics": []
+  },
+  "current": true,
+  "routePath": "/api/workflows"
+}
